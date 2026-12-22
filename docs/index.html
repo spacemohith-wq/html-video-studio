@@ -1,0 +1,3368 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF8F4" />
+  <title>HTML Video Studio — Personal Render Farm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS — WARM EDITORIAL PAPER & HARDWARE DARK MODE
+       ========================================================================= */
+    :root {
+      --canvas: #FAF8F4;
+      --surface: #F3EDE1;
+      --well: #FFFDF9;
+      --ink: #171512;
+      --ink-secondary: #5C564C;
+      --ink-muted: #8C8477;
+      --border: #E4DDD0;
+      --border-strong: #D0C5B2;
+      --accent: #9A6B2F;
+      --accent-hover: #7C5320;
+      --accent-tint: rgba(154, 107, 47, 0.11);
+      --positive: #1F7A4C;
+      --positive-bg: rgba(31, 122, 76, 0.11);
+      --negative: #B9382C;
+      --negative-bg: rgba(185, 56, 44, 0.11);
+      --focal-bg: #171512;
+      --focal-surface: #23201B;
+      --focal-ink: #FAF8F4;
+      --focal-muted: #A69E91;
+      --focal-border: #332E27;
+      --flash-tint: rgba(154, 107, 47, 0.18);
+
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --r-card: 12px;
+      --r-ctrl: 7px;
+      --r-tag: 5px;
+      --ease: cubic-bezier(0.2, 0, 0, 1);
+      --t-fast: 140ms;
+      --t-med: 180ms;
+      --sidebar-w: 236px;
+    }
+
+    [data-theme="dark"] {
+      --canvas: #141210;
+      --surface: #1C1916;
+      --well: #231F1B;
+      --ink: #F3EDE1;
+      --ink-secondary: #B4AA9B;
+      --ink-muted: #82796B;
+      --border: #2F2A24;
+      --border-strong: #433C34;
+      --accent: #C08B45;
+      --accent-hover: #D49E57;
+      --accent-tint: rgba(192, 139, 69, 0.14);
+      --positive: #3DA36E;
+      --positive-bg: rgba(61, 163, 110, 0.14);
+      --negative: #E05C50;
+      --negative-bg: rgba(224, 92, 80, 0.14);
+      --focal-bg: #0D0C0A;
+      --focal-surface: #181613;
+      --focal-ink: #FAF8F4;
+      --focal-muted: #968D80;
+      --focal-border: #2B2722;
+      --flash-tint: rgba(192, 139, 69, 0.22);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono, .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    svg.ico {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* =========================================================================
+       2. APP SHELL — SIDEBAR + MAIN + SAFE-AREA MOBILE DOCK
+       ========================================================================= */
+    .shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--well);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 10px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: var(--ink);
+      color: var(--canvas);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-title { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 10.5px; color: var(--ink-muted); font-family: var(--font-mono); }
+
+    .nav-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding: 14px 10px 6px;
+    }
+
+    .nav-list {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-thumb {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-radius: var(--r-ctrl);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      pointer-events: none;
+      transition: transform var(--t-med) var(--ease), height var(--t-med) var(--ease);
+      z-index: 0;
+    }
+
+    .nav-item {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: var(--r-ctrl);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      text-align: left;
+      transition: color var(--t-fast) var(--ease);
+    }
+
+    .nav-item-left { display: flex; align-items: center; gap: 9px; }
+    .nav-item:hover { color: var(--ink); }
+    .nav-item.active { color: var(--ink); font-weight: 600; }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .sidebar-panel {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      padding: 0 4px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+      background: var(--ink-muted);
+    }
+    .dot.ok { background: var(--positive); }
+    .dot.warn { background: var(--accent); }
+    .dot.err { background: var(--negative); }
+
+    .meter-track {
+      height: 5px;
+      border-radius: 3px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width var(--t-med) var(--ease);
+    }
+
+    .main { display: flex; flex-direction: column; min-width: 0; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 26px;
+      border-bottom: 1px solid var(--border);
+      background: var(--canvas);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .page-title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+    .topbar-meta { font-size: 11.5px; color: var(--ink-muted); font-family: var(--font-mono); margin-top: 2px; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .content {
+      padding: 24px 26px 48px;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* =========================================================================
+       3. CONTROLS, BUTTONS, INPUTS, TAGS, TOGGLES
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: var(--r-ctrl);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--well);
+      color: var(--ink);
+      transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFDF9;
+    }
+    .btn-accent:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
+    .btn-xs { height: 26px; padding: 0 8px; font-size: 11.5px; }
+
+    .btn-danger-ghost {
+      color: var(--negative);
+      border-color: var(--border);
+      background: var(--well);
+    }
+    .btn-danger-ghost:hover:not(:disabled) {
+      border-color: var(--negative);
+      background: var(--negative-bg);
+    }
+
+    .hold-btn {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .hold-btn .hold-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: var(--negative);
+      opacity: 0.22;
+      pointer-events: none;
+    }
+    .hold-btn .hold-label {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 4px;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: var(--r-ctrl);
+      padding: 7px 10px;
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color var(--t-fast) var(--ease);
+    }
+    .input:focus, .textarea:focus, .select:focus { border-color: var(--accent); }
+
+    .textarea {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      resize: vertical;
+      min-height: 175px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 7px;
+      border-radius: var(--r-tag);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+    }
+    .tag-done { color: var(--positive); background: var(--positive-bg); }
+    .tag-failed { color: var(--negative); background: var(--negative-bg); }
+    .tag-rendering { color: var(--accent); background: var(--accent-tint); }
+    .tag-queued { color: var(--ink-secondary); background: var(--surface); border-color: var(--border); }
+
+    .mech-toggle {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      border-radius: 10px;
+      background: var(--border-strong);
+      transition: background-color var(--t-fast) var(--ease);
+      flex-shrink: 0;
+    }
+    .mech-toggle::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--well);
+      transition: transform var(--t-fast) var(--ease);
+    }
+    .mech-toggle[aria-checked="true"] { background: var(--accent); }
+    .mech-toggle[aria-checked="true"]::after { transform: translateX(16px); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       4. ASYMMETRIC BENTO GRID & CARDS
+       ========================================================================= */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .bento-top {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1.3fr) 340px;
+      gap: 18px;
+      margin-bottom: 26px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-card);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      transition: border-color var(--t-fast) var(--ease);
+    }
+    .card:hover { border-color: var(--border-strong); }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title { font-size: 13.5px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+
+    /* High-Contrast Focal Card */
+    .card-focal {
+      background: var(--focal-bg);
+      border-color: var(--focal-border);
+      color: var(--focal-ink);
+      justify-content: space-between;
+    }
+    .card-focal:hover { border-color: var(--accent); }
+
+    .focal-kpis {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 4px 0 14px;
+    }
+    .focal-big {
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      padding: 2px 4px;
+      border-radius: 5px;
+      display: inline-block;
+    }
+    .focal-sub { font-size: 11.5px; color: var(--focal-muted); margin-top: 4px; }
+
+    .focal-wells {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .focal-well {
+      background: var(--focal-surface);
+      border: 1px solid var(--focal-border);
+      border-radius: 8px;
+      padding: 10px 8px;
+    }
+    .focal-well-num {
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.1;
+      border-radius: 4px;
+      display: inline-block;
+      padding: 1px 3px;
+    }
+    .focal-well-lbl { font-size: 11px; color: var(--focal-muted); margin-top: 3px; }
+
+    .active-job-box {
+      background: var(--focal-surface);
+      border: 1px solid var(--focal-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .active-job-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--focal-muted);
+      margin-bottom: 7px;
+      gap: 8px;
+    }
+
+    @keyframes valueFlash {
+      0% { background-color: var(--flash-tint); }
+      100% { background-color: transparent; }
+    }
+    .flash-update { animation: valueFlash 400ms var(--ease); }
+
+    /* =========================================================================
+       5. SLIDING SEGMENTED TABS, VARIABLES INSPECTOR & PREVIEW STAGE
+       ========================================================================= */
+    .seg-bar {
+      position: relative;
+      display: inline-flex;
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: var(--r-ctrl);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 0;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      pointer-events: none;
+      transition: transform var(--t-med) var(--ease), width var(--t-med) var(--ease);
+    }
+
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      border-radius: 5px;
+      transition: color var(--t-fast) var(--ease);
+    }
+    .seg-btn.active { color: var(--ink); }
+
+    .editor-well { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+    .vars-inspector {
+      display: none;
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: var(--r-ctrl);
+      padding: 10px;
+      max-height: 215px;
+      overflow-y: auto;
+      gap: 8px;
+      flex-direction: column;
+    }
+    .vars-inspector.open { display: flex; }
+
+    .var-row {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .var-key {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preview-shell {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .preview-shell.open { display: flex; }
+
+    .preview-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .preview-stage-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #0F0E0C;
+      border-radius: 6px;
+      overflow: hidden;
+      height: 220px;
+      position: relative;
+    }
+
+    .preview-frame {
+      border: none;
+      background: #000;
+      transform-origin: center center;
+    }
+
+    /* =========================================================================
+       6. VIDEO & AUDIO PLACEMENT STUDIO CONTROLS
+       ========================================================================= */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: var(--r-ctrl);
+      padding: 7px 6px;
+      text-align: left;
+      transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
+    }
+    .preset-btn:hover { border-color: var(--border-strong); }
+    .preset-btn.selected { border-color: var(--accent); background: var(--accent-tint); }
+    .preset-name { font-size: 11.5px; font-weight: 700; display: block; }
+    .preset-spec { font-size: 10.5px; color: var(--ink-muted); font-family: var(--font-mono); margin-top: 1px; display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    .audio-drop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--well);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--r-ctrl);
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .audio-drop:hover { border-color: var(--accent); }
+
+    /* Visual Audio Timeline Bar */
+    .timeline-box {
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: var(--r-ctrl);
+      padding: 9px 10px;
+      margin-bottom: 10px;
+    }
+
+    .timeline-ruler {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .timeline-lane {
+      position: relative;
+      height: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .timeline-lane:last-child { margin-bottom: 0; }
+
+    .timeline-clip {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--accent);
+      opacity: 0.88;
+      border-radius: 3px;
+      transition: left var(--t-fast) var(--ease), width var(--t-fast) var(--ease);
+    }
+
+    .timeline-clip.bgm {
+      background: var(--ink-secondary);
+      opacity: 0.45;
+    }
+
+    .timeline-lane-lbl {
+      position: absolute;
+      left: 6px;
+      top: 1px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--ink);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: var(--r-ctrl);
+      font-size: 12px;
+    }
+
+    /* =========================================================================
+       7. DATA TABLE + CSS GRID ACCORDION + SWIPE-TO-REVEAL
+       ========================================================================= */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-card);
+      overflow: hidden;
+    }
+
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .table-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .jobs-header, .job-summary {
+      display: grid;
+      grid-template-columns: 88px minmax(140px, 1.4fr) 150px 80px 88px 106px 185px;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 18px;
+    }
+
+    .jobs-header {
+      background: var(--well);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .col-right { text-align: right; justify-self: end; }
+
+    .job-row-wrap {
+      position: relative;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .job-row-wrap:last-child { border-bottom: none; }
+
+    .swipe-bg {
+      position: absolute;
+      inset: 0;
+      background: var(--negative);
+      color: #FFFDF9;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 22px;
+      font-size: 12px;
+      font-weight: 600;
+      gap: 6px;
+    }
+
+    .job-row-inner {
+      position: relative;
+      background: var(--surface);
+      transition: transform var(--t-med) var(--ease);
+    }
+
+    .job-summary {
+      cursor: pointer;
+      transition: background-color var(--t-fast) var(--ease);
+    }
+    .job-summary:hover { background: var(--well); }
+
+    .accordion {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows var(--t-med) var(--ease);
+      background: var(--well);
+    }
+    .job-row-wrap.expanded .accordion {
+      grid-template-rows: 1fr;
+      border-top: 1px solid var(--border);
+    }
+    .accordion-inner { overflow: hidden; }
+
+    .accordion-body {
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: start;
+      font-size: 12.5px;
+    }
+
+    .log-box {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      color: var(--ink-secondary);
+      white-space: pre-wrap;
+      max-height: 140px;
+      overflow: auto;
+      margin: 6px 0 0;
+    }
+
+    .thumb-img {
+      width: 140px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: block;
+      background: #000;
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--ink-secondary);
+      background: var(--well);
+    }
+    .empty-title { font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+
+    .templates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .template-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color var(--t-fast) var(--ease);
+    }
+    .template-card:hover { border-color: var(--border-strong); }
+
+    .code-snippet {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px;
+      max-height: 76px;
+      overflow: hidden;
+      white-space: pre-wrap;
+    }
+
+    /* =========================================================================
+       8. INTERRUPTIBLE DRAWERS (VAULT & CMD+K) + UNDO TOAST
+       ========================================================================= */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 21, 18, 0.45);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .backdrop.open { pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(450px, 100vw);
+      background: var(--canvas);
+      border-left: 1px solid var(--border);
+      z-index: 70;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      transform: translateX(100%);
+      pointer-events: none;
+    }
+    .drawer.open { pointer-events: auto; }
+
+    .cmd-dialog {
+      position: fixed;
+      top: 12vh;
+      left: 50%;
+      width: min(540px, calc(100vw - 28px));
+      background: var(--canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-card);
+      z-index: 75;
+      overflow: hidden;
+      transform: translate(-50%, -14px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cmd-dialog.open { pointer-events: auto; }
+
+    .cmd-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+    .cmd-item:hover { background: var(--surface); }
+    .cmd-item:last-child { border-bottom: none; }
+
+    .toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 22px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(370px, calc(100vw - 32px));
+    }
+
+    .toast {
+      position: relative;
+      overflow: hidden;
+      background: var(--ink);
+      color: var(--canvas);
+      border: 1px solid var(--focal-border);
+      border-radius: 8px;
+      padding: 11px 14px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+
+    .toast-undo {
+      color: #E3B574;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 3px 6px;
+      border-radius: 4px;
+    }
+    .toast-undo:hover { background: rgba(255, 255, 255, 0.08); }
+
+    .toast-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--accent);
+      transform-origin: left center;
+    }
+
+    .diag-box {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: var(--well);
+      border: 1px solid var(--border);
+      border-radius: var(--r-ctrl);
+      padding: 9px 10px;
+      color: var(--ink-secondary);
+      display: none;
+      white-space: pre-wrap;
+    }
+    .diag-box.open { display: block; }
+
+    .security-foot {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* =========================================================================
+       9. MOBILE SAFE-AREA DOCK & RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    .mobile-dock { display: none; }
+
+    @media (max-width: 1180px) {
+      .bento-top { grid-template-columns: 1fr 1fr; }
+      .bento-editor { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .topbar { padding: 13px 16px; }
+      .content { padding: 16px 14px calc(92px + env(safe-area-inset-bottom)); }
+      .bento-top { grid-template-columns: 1fr; gap: 14px; }
+      .jobs-header { display: none; }
+      .job-summary {
+        grid-template-columns: 1fr auto;
+        row-gap: 6px;
+        padding: 13px 14px;
+      }
+      .job-col-id, .job-col-fmt, .job-col-dur, .job-col-size { font-size: 12px; color: var(--ink-secondary); }
+      .job-col-actions { grid-column: 1 / -1; justify-self: start; display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+      .accordion-body { grid-template-columns: 1fr; }
+      .hide-mobile { display: none !important; }
+
+      .mobile-dock {
+        display: flex;
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        background: var(--well);
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        padding: 5px;
+        z-index: 50;
+        justify-content: space-between;
+      }
+
+      .dock-thumb {
+        position: absolute;
+        top: 5px;
+        bottom: 5px;
+        left: 0;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        transition: transform var(--t-med) var(--ease), width var(--t-med) var(--ease);
+        pointer-events: none;
+      }
+
+      .dock-btn {
+        position: relative;
+        z-index: 1;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 7px 4px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ink-secondary);
+      }
+      .dock-btn.active { color: var(--ink); }
+      .toast-stack { bottom: calc(82px + env(safe-area-inset-bottom)); right: 12px; left: 12px; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- LEFT SIDEBAR (Desktop) -->
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3V9z"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">HTML Video Studio</div>
+          <div class="brand-sub">RENDER FARM v2.0</div>
+        </div>
+      </div>
+
+      <div class="nav-section-label">Workspace</div>
+      <nav class="nav-list" id="sidebarNav">
+        <div class="nav-thumb" id="sidebarThumb"></div>
+        <button class="nav-item active" data-view="studio" onclick="switchView('studio')">
+          <span class="nav-item-left">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Studio
+          </span>
+        </button>
+        <button class="nav-item" data-view="templates" onclick="switchView('templates')">
+          <span class="nav-item-left">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Templates
+          </span>
+          <span class="nav-count" id="navTplCount">3</span>
+        </button>
+        <button class="nav-item" data-view="jobs" onclick="switchView('jobs')">
+          <span class="nav-item-left">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+            Render Queue
+          </span>
+          <span class="nav-count" id="navJobCount">0</span>
+        </button>
+        <button class="nav-item" data-view="presets" onclick="switchView('presets')">
+          <span class="nav-item-left">
+            <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg>
+            Presets
+          </span>
+          <span class="nav-count" id="navPresetCount">5</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-panel">
+      <div class="status-row">
+        <span><span class="dot" id="sideVaultDot"></span>Vault</span>
+        <span class="mono" id="sideVaultState">Local Mode</span>
+      </div>
+      <div class="status-row">
+        <span><span class="dot" id="sideRunnerDot"></span>Runner</span>
+        <span class="mono" id="sideRunnerState">Dry-Run</span>
+      </div>
+      <div>
+        <div class="status-row" style="margin-bottom:5px;">
+          <span>Storage</span>
+          <span class="mono" id="sideStorageLabel">0.00 / 1.00 GB</span>
+        </div>
+        <div class="meter-track"><div class="meter-fill" id="sideStorageFill" style="width:0%"></div></div>
+      </div>
+      <button class="btn btn-sm" style="width:100%" onclick="openVaultDrawer()">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Vault &amp; Connections
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 class="page-title" id="pageHeading">Studio Workspace</h1>
+        <div class="topbar-meta" id="pageSubmeta">AES-GCM Vault • Sandbox Dry-Run Ready</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sm hide-mobile" onclick="openCmdPalette()" title="Quick search (Ctrl+K)">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          Search
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <button class="btn btn-sm" id="vaultChipBtn" onclick="openVaultDrawer()">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span id="vaultChipText">Vault: Local</span>
+        </button>
+        <button class="btn btn-sm" onclick="toggleTheme()" aria-label="Toggle theme" title="Switch Light / Dark theme">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+        <button class="btn btn-accent btn-sm" onclick="triggerRender()">
+          <svg class="ico" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          Render MP4
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ==================== VIEW 1: STUDIO ==================== -->
+      <section class="view active" id="view-studio">
+        <div class="bento-top">
+          <!-- Focal Overview Card -->
+          <div class="card card-focal">
+            <div>
+              <div class="card-head" style="margin-bottom:10px;">
+                <h2 class="card-title">System Telemetry</h2>
+                <button class="btn btn-xs" style="background:var(--focal-surface);border-color:var(--focal-border);color:var(--focal-ink);" onclick="syncFromCloud()">
+                  <svg class="ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  Sync
+                </button>
+              </div>
+
+              <div class="focal-kpis">
+                <div>
+                  <div class="focal-big num" id="kpiTotal">0</div>
+                  <div class="focal-sub">Total Renders</div>
+                </div>
+                <div>
+                  <div class="focal-big num" id="kpiActive">0</div>
+                  <div class="focal-sub">In Progress</div>
+                </div>
+              </div>
+
+              <div class="focal-wells">
+                <div class="focal-well">
+                  <div class="focal-well-num num" id="kpiDone">0</div>
+                  <div class="focal-well-lbl">Done</div>
+                </div>
+                <div class="focal-well">
+                  <div class="focal-well-num num" id="kpiQueued">0</div>
+                  <div class="focal-well-lbl">Queued</div>
+                </div>
+                <div class="focal-well">
+                  <div class="focal-well-num num" id="kpiFailed">0</div>
+                  <div class="focal-well-lbl">Failed</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="active-job-box">
+              <div class="active-job-meta">
+                <span id="telemetryJobLabel">Idle — Ready for dispatch</span>
+                <span class="num" id="telemetryJobPct">0%</span>
+              </div>
+              <div class="meter-track" style="background:var(--focal-border);">
+                <div class="meter-fill" id="telemetryBar" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Template Editor Card -->
+          <div class="card bento-editor">
+            <div class="card-head">
+              <input id="tplName" class="input" style="max-width:225px;height:30px;font-weight:600;" value="Market Breakout Chart" placeholder="Template name" />
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <label class="btn btn-xs" style="cursor:pointer;" title="Import .html or .json template">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Import
+                  <input id="importFileInput" type="file" accept=".html,.htm,.json" style="display:none" onchange="importTemplateFile(this)" />
+                </label>
+                <button class="btn btn-xs" onclick="exportCurrentTemplate()" title="Export template JSON">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Export
+                </button>
+                <button class="btn btn-xs" onclick="togglePreview()">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                  Preview
+                </button>
+                <button class="btn btn-xs btn-accent" onclick="saveCurrentTemplate()">Save</button>
+              </div>
+            </div>
+
+            <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div class="seg-bar" id="codeTabs">
+                <div class="seg-thumb" id="codeTabThumb"></div>
+                <button class="seg-btn active" data-tab="html" onclick="switchCodeTab('html')">HTML</button>
+                <button class="seg-btn" data-tab="css" onclick="switchCodeTab('css')">CSS</button>
+                <button class="seg-btn" data-tab="js" onclick="switchCodeTab('js')">JS</button>
+                <button class="seg-btn" data-tab="vars" onclick="switchCodeTab('vars')">Variables</button>
+              </div>
+              <button id="varsModeBtn" class="btn btn-xs" style="display:none" onclick="toggleVarsRawMode()">Raw JSON</button>
+            </div>
+
+            <div class="editor-well">
+              <textarea id="codeHtml" class="textarea"></textarea>
+              <textarea id="codeCss" class="textarea" style="display:none"></textarea>
+              <textarea id="codeJs" class="textarea" style="display:none"></textarea>
+              <div id="varsInspector" class="vars-inspector"></div>
+              <textarea id="codeVars" class="textarea" style="display:none"></textarea>
+
+              <!-- Aspect-Ratio Scaled Live Preview + Synced Audio Playback -->
+              <div id="previewShell" class="preview-shell">
+                <div class="preview-bar">
+                  <span class="mono" id="previewSpecLbl">1080×1920 • Synced Audio Ready</span>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn btn-xs" onclick="replayPreviewWithAudio()">
+                      <svg class="ico" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                      Replay + Audio
+                    </button>
+                    <button class="btn btn-xs" onclick="stopPreviewAudio()">Stop</button>
+                  </div>
+                </div>
+                <div class="preview-stage-wrap" id="previewStageWrap">
+                  <iframe id="previewFrame" class="preview-frame" sandbox="allow-scripts" title="Animation Preview"></iframe>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Render Configuration + Audio Placement Card -->
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Render Pipeline</h2>
+              <div class="seg-bar" id="cfgTabs">
+                <div class="seg-thumb" id="cfgTabThumb"></div>
+                <button class="seg-btn active" data-cfgtab="video" onclick="switchCfgTab('video')">Video</button>
+                <button class="seg-btn" data-cfgtab="audio" onclick="switchCfgTab('audio')">Audio</button>
+              </div>
+            </div>
+
+            <!-- VIDEO CONFIG PANEL -->
+            <div id="cfgPanelVideo" style="display:flex;flex-direction:column;gap:8px;flex:1;">
+              <div class="preset-grid" id="studioPresetGrid"></div>
+
+              <div class="grid-3">
+                <div>
+                  <div class="field-label"><span>Width</span></div>
+                  <input id="outW" class="input num" type="number" value="1080" oninput="onDimensionOrDurChange()" />
+                </div>
+                <div>
+                  <div class="field-label"><span>Height</span></div>
+                  <input id="outH" class="input num" type="number" value="1920" oninput="onDimensionOrDurChange()" />
+                </div>
+                <div>
+                  <div class="field-label"><span>FPS</span></div>
+                  <input id="outFps" class="input num" type="number" value="60" min="1" max="120" />
+                </div>
+              </div>
+
+              <div class="grid-3">
+                <div>
+                  <div class="field-label"><span>Duration (s)</span></div>
+                  <input id="outDur" class="input num" type="number" value="5" step="0.5" min="0.5" max="180" oninput="onDimensionOrDurChange()" />
+                </div>
+                <div>
+                  <div class="field-label"><span>CRF</span></div>
+                  <input id="outCrf" class="input num" type="number" value="18" min="10" max="32" />
+                </div>
+                <div>
+                  <div class="field-label"><span>Warmup ms</span></div>
+                  <input id="outWarmup" class="input num" type="number" value="0" min="0" max="2000" step="50" />
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div style="font-weight:600;font-size:12px;">2× HiDPI Supersampling</div>
+                  <div style="font-size:11px;color:var(--ink-muted);">Sharper typography &amp; canvas edges</div>
+                </div>
+                <button id="scaleToggle" class="mech-toggle" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></button>
+              </div>
+            </div>
+
+            <!-- AUDIO PLACEMENT & DUAL-TRACK PANEL -->
+            <div id="cfgPanelAudio" style="display:none;flex-direction:column;gap:8px;flex:1;">
+              <!-- Visual Audio Placement Timeline -->
+              <div class="timeline-box">
+                <div class="timeline-ruler">
+                  <span>0.0s</span>
+                  <span id="tlMidLbl">2.5s</span>
+                  <span id="tlEndLbl">5.0s</span>
+                </div>
+                <div class="timeline-lane">
+                  <span class="timeline-lane-lbl" id="tlPrimaryLbl">Primary: None</span>
+                  <div class="timeline-clip" id="tlPrimaryClip" style="left:0%;width:0%"></div>
+                </div>
+                <div class="timeline-lane">
+                  <span class="timeline-lane-lbl" id="tlBgmLbl">BGM: None</span>
+                  <div class="timeline-clip bgm" id="tlBgmClip" style="left:0%;width:0%"></div>
+                </div>
+              </div>
+
+              <!-- Primary Audio Picker -->
+              <div class="field-label">
+                <span>Primary Audio (Voice / SFX)</span>
+                <button class="mono" style="font-size:11px;color:var(--negative);" onclick="clearAudioTrack('primary')">Clear</button>
+              </div>
+              <label class="audio-drop">
+                <span style="display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                  <span id="audioPrimaryName">Attach MP3 / WAV / M4A</span>
+                </span>
+                <input id="audioPrimaryInput" type="file" accept="audio/*" style="display:none" onchange="onAudioFileChange('primary', this)" />
+                <span class="mono" id="audioPrimaryDur" style="font-size:11px;color:var(--accent);">Browse</span>
+              </label>
+
+              <div class="grid-3">
+                <div>
+                  <div class="field-label"><span>Start Delay</span></div>
+                  <input id="audDelay" class="input num" type="number" value="0" min="0" step="0.1" oninput="updateAudioTimeline()" />
+                </div>
+                <div>
+                  <div class="field-label"><span>Trim Start</span></div>
+                  <input id="audTrim" class="input num" type="number" value="0" min="0" step="0.1" oninput="updateAudioTimeline()" />
+                </div>
+                <div>
+                  <div class="field-label"><span>Vol (%)</span></div>
+                  <input id="audVol" class="input num" type="number" value="100" min="0" max="250" step="5" />
+                </div>
+              </div>
+
+              <div class="grid-3">
+                <div>
+                  <div class="field-label"><span>Fade In (s)</span></div>
+                  <input id="audFadeIn" class="input num" type="number" value="0.05" min="0" max="5" step="0.05" />
+                </div>
+                <div>
+                  <div class="field-label"><span>Fade Out</span></div>
+                  <input id="audFadeOut" class="input num" type="number" value="0.25" min="0" max="5" step="0.05" />
+                </div>
+                <div>
+                  <div class="field-label"><span>Mode</span></div>
+                  <select id="audMode" class="select" style="padding:7px 4px;font-size:12px;" onchange="updateAudioTimeline()">
+                    <option value="fit">Fit + Pad</option>
+                    <option value="loop">Loop</option>
+                    <option value="match_audio">Match Dur</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Secondary BGM Picker -->
+              <div class="field-label" style="margin-top:2px;">
+                <span>Background Music (Auto-Loop)</span>
+                <button class="mono" style="font-size:11px;color:var(--negative);" onclick="clearAudioTrack('bgm')">Clear</button>
+              </div>
+              <label class="audio-drop">
+                <span style="display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                  <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+                  <span id="audioBgmName">Optional BGM track</span>
+                </span>
+                <input id="audioBgmInput" type="file" accept="audio/*" style="display:none" onchange="onAudioFileChange('bgm', this)" />
+                <span class="mono" id="audioBgmDur" style="font-size:11px;color:var(--accent);">Browse</span>
+              </label>
+
+              <div class="grid-2">
+                <div>
+                  <div class="field-label"><span>BGM Vol (%)</span></div>
+                  <input id="bgmVol" class="input num" type="number" value="25" min="0" max="150" step="5" />
+                </div>
+                <div>
+                  <div class="field-label"><span>BGM Trim (s)</span></div>
+                  <input id="bgmTrim" class="input num" type="number" value="0" min="0" step="0.5" />
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div style="font-weight:600;font-size:11.5px;">EBU R128 Loudness (-14 LUFS)</div>
+                  <div style="font-size:10.5px;color:var(--ink-muted);">Social media volume standard</div>
+                </div>
+                <button id="audNormToggle" class="mech-toggle" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></button>
+              </div>
+            </div>
+
+            <button id="studioRenderBtn" class="btn btn-accent" style="width:100%;margin-top:12px;" onclick="triggerRender()">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+              <span id="renderBtnLabel">Run Sandbox Render</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- RECENT RENDERS TABLE -->
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div><h2 class="card-title">Recent Renders</h2></div>
+            <div class="table-controls">
+              <select id="jobFilter" class="select" style="width:auto;height:30px;padding:0 8px;font-size:12px;" onchange="renderJobsList(true)">
+                <option value="all">Filter: All</option>
+                <option value="done">Status: Done</option>
+                <option value="rendering">Status: Rendering</option>
+                <option value="queued">Status: Queued</option>
+                <option value="failed">Status: Failed</option>
+              </select>
+              <select id="jobSort" class="select" style="width:auto;height:30px;padding:0 8px;font-size:12px;" onchange="renderJobsList(true)">
+                <option value="newest">Sort: Newest</option>
+                <option value="size">Sort: Largest File</option>
+                <option value="duration">Sort: Longest Duration</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="jobs-header">
+            <div>Job ID</div>
+            <div>Template</div>
+            <div>Format</div>
+            <div class="col-right">Duration</div>
+            <div class="col-right">Size</div>
+            <div>Status</div>
+            <div class="col-right">Actions</div>
+          </div>
+          <div id="jobsListContainer"></div>
+        </div>
+
+        <footer class="security-foot">
+          <span>PBKDF2 + AES-GCM 256-bit local vault • Sanitized public runner logs</span>
+          <span>Hold destructive buttons 1s • Swipe left on mobile rows to free storage</span>
+        </footer>
+      </section>
+
+      <!-- ==================== VIEW 2: TEMPLATES ==================== -->
+      <section class="view" id="view-templates">
+        <div class="card-head" style="margin-bottom:16px;">
+          <h2 class="card-title" style="font-size:16px;">Saved HTML Templates</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="tplSearch" class="input" style="width:190px;height:32px;" placeholder="Filter templates..." oninput="renderTemplatesView(true)" />
+            <button class="btn btn-accent btn-sm" onclick="createBlankTemplate()">New Blank</button>
+          </div>
+        </div>
+        <div id="templatesGrid" class="templates-grid"></div>
+      </section>
+
+      <!-- ==================== VIEW 3: FULL QUEUE ==================== -->
+      <section class="view" id="view-jobs">
+        <div class="card-head" style="margin-bottom:14px;">
+          <h2 class="card-title" style="font-size:16px;">Complete Render History</h2>
+          <button class="btn btn-sm" onclick="syncFromCloud()">Refresh Queue</button>
+        </div>
+        <div class="table-card">
+          <div class="jobs-header">
+            <div>Job ID</div>
+            <div>Template</div>
+            <div>Format</div>
+            <div class="col-right">Duration</div>
+            <div class="col-right">Size</div>
+            <div>Status</div>
+            <div class="col-right">Actions</div>
+          </div>
+          <div id="fullJobsContainer"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: PRESETS ==================== -->
+      <section class="view" id="view-presets">
+        <div class="bento-top" style="grid-template-columns: 320px minmax(0, 1fr);">
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:14px;">Add Custom Preset</h2>
+            <div class="field-label"><span>Label</span></div>
+            <input id="newPresetLabel" class="input" placeholder="e.g. Ultrawide 21:9" style="margin-bottom:10px;" />
+            <div class="grid-3" style="margin-bottom:12px;">
+              <div><div class="field-label"><span>Width</span></div><input id="newPresetW" class="input num" type="number" value="2560" /></div>
+              <div><div class="field-label"><span>Height</span></div><input id="newPresetH" class="input num" type="number" value="1080" /></div>
+              <div><div class="field-label"><span>FPS</span></div><input id="newPresetFps" class="input num" type="number" value="60" /></div>
+            </div>
+            <button class="btn btn-accent" onclick="addCustomPreset()">Save Preset</button>
+          </div>
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:14px;">Configured Output Presets</h2>
+            <div id="presetsTableList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- MOBILE SAFE-AREA BOTTOM DOCK -->
+<nav class="mobile-dock" id="mobileDock">
+  <div class="dock-thumb" id="dockThumb"></div>
+  <button class="dock-btn active" data-view="studio" onclick="switchView('studio')">
+    <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Studio
+  </button>
+  <button class="dock-btn" data-view="templates" onclick="switchView('templates')">
+    <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    Templates
+  </button>
+  <button class="dock-btn" data-view="jobs" onclick="switchView('jobs')">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+    Queue <span class="num" id="dockJobCount">0</span>
+  </button>
+  <button class="dock-btn" data-view="presets" onclick="switchView('presets')">
+    <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    Presets
+  </button>
+</nav>
+
+<!-- BACKDROP + INTERRUPTIBLE VAULT DRAWER -->
+<div class="backdrop" id="backdrop" onclick="closeAllOverlays()"></div>
+
+<aside class="drawer" id="vaultDrawer" aria-label="Encrypted Vault">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <h2 class="card-title" style="font-size:16px;">Encrypted Credential Vault</h2>
+      <div class="mono" style="font-size:11px;color:var(--ink-muted);">Web Crypto PBKDF2 + AES-GCM 256-bit</div>
+    </div>
+    <button class="btn btn-sm" onclick="closeVaultDrawer()">Close</button>
+  </div>
+
+  <!-- Unlock Box -->
+  <div id="vaultUnlockPanel" class="card" style="display:none;gap:10px;">
+    <div class="field-label"><span>Enter Vault PIN to Decrypt Cloud Keys</span></div>
+    <input id="unlockPinInput" class="input mono" type="password" inputmode="numeric" placeholder="4+ digit PIN" onkeydown="if(event.key==='Enter') unlockEncryptedVault()" />
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-accent" style="flex:1" onclick="unlockEncryptedVault()">Decrypt &amp; Connect</button>
+      <button class="btn btn-danger-ghost hold-btn" data-hold-action="wipeVault">
+        <span class="hold-fill"></span>
+        <span class="hold-label">Hold to Wipe</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Config Form -->
+  <div id="vaultConfigPanel" style="display:flex;flex-direction:column;gap:10px;">
+    <div class="toggle-row">
+      <div>
+        <div style="font-weight:600;font-size:12.5px;">Cloud Runner Mode</div>
+        <div style="font-size:11px;color:var(--ink-muted);">Off = Local sandbox dry-run</div>
+      </div>
+      <button id="cloudModeToggle" class="mech-toggle" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></button>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div style="font-weight:600;font-size:12.5px;">Auto-Lock After 15m Idle</div>
+        <div style="font-size:11px;color:var(--ink-muted);">Clears decrypted keys from memory</div>
+      </div>
+      <button id="autoLockToggle" class="mech-toggle" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></button>
+    </div>
+
+    <div>
+      <div class="field-label"><span>Supabase Project URL</span></div>
+      <input id="cfgSupaUrl" class="input mono" placeholder="https://xxxx.supabase.co" />
+    </div>
+    <div>
+      <div class="field-label"><span>Supabase Publishable Key (or Legacy Anon)</span></div>
+      <input id="cfgSupaKey" class="input mono" type="password" placeholder="sb_publishable_... or eyJ..." />
+    </div>
+    <div>
+      <div class="field-label"><span>GitHub Repo (owner/repo)</span><span class="mono" style="font-size:10.5px;color:var(--ink-muted);" id="repoDetectHint"></span></div>
+      <input id="cfgRepo" class="input mono" placeholder="username/html-video-studio" />
+    </div>
+    <div>
+      <div class="field-label"><span>GitHub Fine-Grained Token (Actions: R/W)</span></div>
+      <input id="cfgGhToken" class="input mono" type="password" placeholder="github_pat_..." />
+    </div>
+    <div>
+      <div class="field-label"><span>Vault Encryption PIN (4+ digits)</span></div>
+      <input id="cfgPin" class="input mono" type="password" inputmode="numeric" placeholder="Required to encrypt locally" />
+    </div>
+
+    <div id="connDiagBox" class="diag-box"></div>
+
+    <div style="display:flex;gap:8px;margin-top:2px;">
+      <button class="btn btn-sm" style="flex:1" onclick="testCloudConnections()">Test Connections</button>
+      <button class="btn btn-sm btn-accent" style="flex:1" onclick="encryptAndSaveVault()">Encrypt &amp; Save</button>
+      <button class="btn btn-sm" onclick="lockVaultNow()">Lock</button>
+    </div>
+
+    <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-xs" style="flex:1" onclick="exportEncryptedVaultBackup()">Export Encrypted Backup</button>
+      <label class="btn btn-xs" style="flex:1;cursor:pointer;">
+        Import Backup
+        <input id="importVaultInput" type="file" accept=".json" style="display:none" onchange="importEncryptedVaultBackup(this)" />
+      </label>
+    </div>
+
+    <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:11.5px;color:var(--ink-muted);">Remove encrypted vault from device</span>
+      <button class="btn btn-xs btn-danger-ghost hold-btn" data-hold-action="wipeVault">
+        <span class="hold-fill"></span>
+        <span class="hold-label">Hold to Wipe</span>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<!-- CMD+K SEARCH PALETTE -->
+<div class="cmd-dialog" id="cmdDialog" role="dialog" aria-label="Quick Search">
+  <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+    <input id="cmdInput" style="border:none;outline:none;background:none;width:100%;font-size:14px;" placeholder="Jump to view, load template, or run action..." oninput="renderCmdItems()" />
+    <span class="kbd">ESC</span>
+  </div>
+  <div id="cmdList" style="max-height:280px;overflow-y:auto;"></div>
+</div>
+
+<!-- UNDO TOAST STACK -->
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+/* ============================================================================
+   1. STATE, STARTER TEMPLATES & STORAGE KEYS
+   ============================================================================ */
+const STORAGE = {
+  VAULT: 'hvs_vault_enc_v2',
+  THEME: 'hvs_theme_v2',
+  LOCAL_TEMPLATES: 'hvs_local_templates_v2',
+  LOCAL_JOBS: 'hvs_local_jobs_v2',
+  LOCAL_PRESETS: 'hvs_local_presets_v2'
+};
+
+const DEFAULT_PRESETS = [
+  { id: 'p-reels', label: 'Reels 9:16',   width: 1080, height: 1920, fps: 60, crf: 18 },
+  { id: 'p-yt',    label: 'YouTube 16:9', width: 1920, height: 1080, fps: 60, crf: 18 },
+  { id: 'p-sq',    label: 'Square 1:1',   width: 1080, height: 1080, fps: 60, crf: 18 },
+  { id: 'p-draft', label: 'Quick Draft',  width: 720,  height: 1280, fps: 30, crf: 22 },
+  { id: 'p-4k',    label: 'YouTube 4K',   width: 3840, height: 2160, fps: 30, crf: 18 }
+];
+
+const STARTER_TEMPLATES = [
+  {
+    "name": "Market Breakout Chart",
+    "html_content": "<div class=\"frame\">\n  <div class=\"top\">\n    <div>\n      <div class=\"ticker\">{{ticker}}</div>\n      <div class=\"sub\">{{exchange}} \u2022 {{timeframe}}</div>\n    </div>\n    <div class=\"delta\">{{change}}</div>\n  </div>\n  <canvas id=\"chart\"></canvas>\n  <div class=\"foot\">\n    <span>{{brand}}</span>\n    <span>{{note}}</span>\n  </div>\n</div>",
+    "css_content": "* { box-sizing: border-box; }\nbody {\n  margin: 0;\n  width: 100vw;\n  height: 100vh;\n  background: {{bg}};\n  color: #FAF8F4;\n  font-family: system-ui, -apple-system, sans-serif;\n  display: flex;\n  padding: 72px;\n}\n.frame {\n  width: 100%;\n  height: 100%;\n  border: 2px solid #2F2A24;\n  border-radius: 24px;\n  padding: 56px;\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  background: #1C1916;\n}\n.top { display: flex; justify-content: space-between; align-items: flex-start; }\n.ticker { font-size: 64px; font-weight: 800; letter-spacing: -0.03em; }\n.sub { font-family: monospace; font-size: 24px; color: #A69E91; margin-top: 8px; }\n.delta {\n  font-family: monospace;\n  font-size: 42px;\n  font-weight: 700;\n  color: {{accent}};\n  background: rgba(61, 163, 110, 0.14);\n  padding: 12px 24px;\n  border-radius: 12px;\n}\ncanvas { width: 100%; height: 58%; display: block; }\n.foot {\n  display: flex;\n  justify-content: space-between;\n  font-family: monospace;\n  font-size: 22px;\n  color: #8C8477;\n  border-top: 1px solid #2F2A24;\n  padding-top: 24px;\n}",
+    "js_content": "const canvas = document.getElementById('chart');\nconst ctx = canvas.getContext('2d');\nconst pts = [38, 41, 39, 44, 43, 47, 45, 52, 51, 58, 63, 61, 72, 79, 86, 94];\nconst accent = '{{accent}}';\n\nfunction draw(now) {\n  const w = canvas.width = canvas.clientWidth * 2;\n  const h = canvas.height = canvas.clientHeight * 2;\n  ctx.clearRect(0, 0, w, h);\n\n  ctx.strokeStyle = 'rgba(255,255,255,0.06)';\n  ctx.lineWidth = 2;\n  for (let i = 1; i <= 4; i++) {\n    const y = (h / 5) * i;\n    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();\n  }\n\n  const progress = Math.min(1, now / 3200);\n  const eased = 1 - Math.pow(1 - progress, 3);\n  const maxIdx = eased * (pts.length - 1);\n\n  const coords = pts.map((v, i) => ({\n    x: (i / (pts.length - 1)) * (w - 60) + 30,\n    y: h - ((v - 30) / 72) * (h - 80) - 40\n  }));\n\n  ctx.strokeStyle = accent;\n  ctx.lineWidth = 8;\n  ctx.lineCap = 'round';\n  ctx.lineJoin = 'round';\n  ctx.beginPath();\n  for (let i = 0; i < coords.length; i++) {\n    if (i <= Math.floor(maxIdx)) {\n      if (i === 0) ctx.moveTo(coords[i].x, coords[i].y);\n      else ctx.lineTo(coords[i].x, coords[i].y);\n    }\n  }\n  const lo = Math.floor(maxIdx);\n  const hi = Math.min(coords.length - 1, lo + 1);\n  const frac = maxIdx - lo;\n  const tipX = coords[lo].x + (coords[hi].x - coords[lo].x) * frac;\n  const tipY = coords[lo].y + (coords[hi].y - coords[lo].y) * frac;\n  ctx.lineTo(tipX, tipY);\n  ctx.stroke();\n\n  ctx.fillStyle = '#FAF8F4';\n  ctx.beginPath();\n  ctx.arc(tipX, tipY, 13, 0, Math.PI * 2);\n  ctx.fill();\n\n  requestAnimationFrame(draw);\n}\nrequestAnimationFrame(draw);",
+    "variables_json": {
+      "ticker": "NIFTY 50",
+      "exchange": "NSE",
+      "timeframe": "20/50 EMA PULLBACK",
+      "change": "+4.82%",
+      "brand": "PARABOLIC PULSE",
+      "note": "GOLDEN POCKET RETEST",
+      "bg": "#141210",
+      "accent": "#3DA36E"
+    },
+    "id": "starter-1",
+    "updated_at": "2026-12-21T00:00:00.000Z"
+  },
+  {
+    "name": "Editorial Kinetic Title",
+    "html_content": "<div class=\"stage\">\n  <div class=\"eyebrow\">{{eyebrow}}</div>\n  <h1 class=\"headline\">{{headline}}</h1>\n  <div class=\"rule\"></div>\n  <p class=\"caption\">{{caption}}</p>\n</div>",
+    "css_content": "body {\n  margin: 0;\n  width: 100vw;\n  height: 100vh;\n  background: {{paper}};\n  color: {{ink}};\n  display: grid;\n  place-items: center;\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.stage { width: 82%; max-width: 920px; }\n.eyebrow {\n  font-family: monospace;\n  font-size: 26px;\n  letter-spacing: 0.22em;\n  text-transform: uppercase;\n  color: {{accent}};\n  opacity: 0;\n  animation: fadeUp 0.7s cubic-bezier(0.2, 0, 0, 1) 0.15s forwards;\n}\n.headline {\n  font-size: 92px;\n  line-height: 1.04;\n  letter-spacing: -0.03em;\n  margin: 22px 0 34px;\n  opacity: 0;\n  animation: fadeUp 0.9s cubic-bezier(0.2, 0, 0, 1) 0.4s forwards;\n}\n.rule {\n  height: 5px;\n  width: 100%;\n  background: {{accent}};\n  transform-origin: left;\n  transform: scaleX(0);\n  animation: drawRule 1.0s cubic-bezier(0.2, 0, 0, 1) 0.85s forwards;\n}\n.caption {\n  font-family: monospace;\n  font-size: 28px;\n  color: #5C564C;\n  margin-top: 28px;\n  opacity: 0;\n  animation: fadeUp 0.8s cubic-bezier(0.2, 0, 0, 1) 1.2s forwards;\n}\n@keyframes fadeUp {\n  from { opacity: 0; transform: translateY(34px); }\n  to { opacity: 1; transform: translateY(0); }\n}\n@keyframes drawRule {\n  from { transform: scaleX(0); }\n  to { transform: scaleX(1); }\n}",
+    "js_content": "",
+    "variables_json": {
+      "eyebrow": "WEEKLY BRIEFING \u2022 ISSUE 14",
+      "headline": "Discipline Beats Prediction.",
+      "caption": "Three clean setups to watch before Monday open.",
+      "paper": "#FAF8F4",
+      "ink": "#171512",
+      "accent": "#9A6B2F"
+    },
+    "id": "starter-2",
+    "updated_at": "2026-12-21T00:00:00.000Z"
+  },
+  {
+    "name": "Countdown Precision Card",
+    "html_content": "<div class=\"card\">\n  <div class=\"meta\">{{label}}</div>\n  <div class=\"counter\" id=\"num\">05</div>\n  <div class=\"track\"><div class=\"fill\" id=\"bar\"></div></div>\n  <div class=\"sub\">{{cta}}</div>\n</div>",
+    "css_content": "body {\n  margin: 0;\n  width: 100vw;\n  height: 100vh;\n  background: #171512;\n  color: #FAF8F4;\n  display: grid;\n  place-items: center;\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.card {\n  width: 78%;\n  max-width: 820px;\n  background: #23201B;\n  border: 2px solid #332E27;\n  border-radius: 26px;\n  padding: 64px;\n  text-align: center;\n}\n.meta {\n  font-family: monospace;\n  font-size: 24px;\n  letter-spacing: 0.18em;\n  color: {{accent}};\n  text-transform: uppercase;\n}\n.counter {\n  font-family: monospace;\n  font-variant-numeric: tabular-nums;\n  font-size: 210px;\n  font-weight: 700;\n  line-height: 1.05;\n  margin: 28px 0;\n}\n.track {\n  height: 12px;\n  background: #332E27;\n  border-radius: 6px;\n  overflow: hidden;\n  margin-bottom: 32px;\n}\n.fill { height: 100%; width: 0%; background: {{accent}}; }\n.sub { font-size: 32px; color: #A69E91; }",
+    "js_content": "const totalSec = Number('{{seconds}}') || 5;\nconst numEl = document.getElementById('num');\nconst barEl = document.getElementById('bar');\n\nfunction tick(now) {\n  const elapsed = now / 1000;\n  const remain = Math.max(0, Math.ceil(totalSec - elapsed));\n  numEl.textContent = String(remain).padStart(2, '0');\n  const pct = Math.min(100, (elapsed / totalSec) * 100);\n  barEl.style.width = pct.toFixed(2) + '%';\n  requestAnimationFrame(tick);\n}\nrequestAnimationFrame(tick);",
+    "variables_json": {
+      "label": "STARTING SHORTLY",
+      "seconds": "5",
+      "cta": "Stay tuned for the full breakdown",
+      "accent": "#C08B45"
+    },
+    "id": "starter-3",
+    "updated_at": "2026-12-21T00:00:00.000Z"
+  }
+];
+
+let state = {
+  view: 'studio',
+  codeTab: 'html',
+  cfgTab: 'video',
+  varsRawMode: false,
+  cloudEnabled: false,
+  autoLockEnabled: true,
+  creds: null,
+  activeTemplateId: null,
+  selectedPresetId: 'p-reels',
+  presets: loadJSON(STORAGE.LOCAL_PRESETS, DEFAULT_PRESETS),
+  templates: loadJSON(STORAGE.LOCAL_TEMPLATES, STARTER_TEMPLATES),
+  jobs: loadJSON(STORAGE.LOCAL_JOBS, []),
+  expandedJobs: new Set(),
+  pollTimer: null,
+  idleTimer: null,
+  audioMeta: {
+    primary: { file: null, url: null, duration: 0 },
+    bgm: { file: null, url: null, duration: 0 }
+  },
+  previewAudioHandles: []
+};
+
+function loadJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+  } catch { return JSON.parse(JSON.stringify(fallback)); }
+}
+
+function saveLocalState() {
+  localStorage.setItem(STORAGE.LOCAL_PRESETS, JSON.stringify(state.presets));
+  localStorage.setItem(STORAGE.LOCAL_TEMPLATES, JSON.stringify(state.templates));
+  localStorage.setItem(STORAGE.LOCAL_JOBS, JSON.stringify(state.jobs));
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function toggleSwitch(el) {
+  const next = el.getAttribute('aria-checked') !== 'true';
+  el.setAttribute('aria-checked', next ? 'true' : 'false');
+}
+
+function detectGitHubPagesRepo() {
+  const host = window.location.hostname || '';
+  if (host.endsWith('.github.io')) {
+    const owner = host.replace(/\.github\.io$/, '');
+    const seg = (window.location.pathname || '').split('/').filter(Boolean)[0];
+    if (owner && seg) return `${owner}/${seg}`;
+  }
+  return '';
+}
+
+/* ============================================================================
+   2. WEB CRYPTO API — CLIENT-SIDE PBKDF2 + AES-GCM 256-BIT VAULT
+   ============================================================================ */
+async function deriveAesKey(pin, saltBytes) {
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: saltBytes, iterations: 150000, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+function toB64(bytes) { return btoa(String.fromCharCode(...bytes)); }
+function fromB64(str) { return Uint8Array.from(atob(str), c => c.charCodeAt(0)); }
+
+async function encryptPayload(obj, pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveAesKey(pin, salt);
+  const cipher = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(JSON.stringify(obj))
+  );
+  return { v: 2, salt: toB64(salt), iv: toB64(iv), data: toB64(new Uint8Array(cipher)) };
+}
+
+async function decryptPayload(blob, pin) {
+  const key = await deriveAesKey(pin, fromB64(blob.salt));
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromB64(blob.iv) },
+    key,
+    fromB64(blob.data)
+  );
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+function resetIdleLockTimer() {
+  clearTimeout(state.idleTimer);
+  if (state.creds && state.autoLockEnabled) {
+    state.idleTimer = setTimeout(() => {
+      lockVaultNow(true);
+    }, 15 * 60 * 1000);
+  }
+}
+
+async function encryptAndSaveVault() {
+  const pin = document.getElementById('cfgPin').value.trim();
+  if (pin.length < 4) return showToast('PIN must be at least 4 characters.');
+  const payload = {
+    cloudEnabled: document.getElementById('cloudModeToggle').getAttribute('aria-checked') === 'true',
+    autoLockEnabled: document.getElementById('autoLockToggle').getAttribute('aria-checked') === 'true',
+    supaUrl: document.getElementById('cfgSupaUrl').value.trim().replace(/\/$/, ''),
+    supaKey: document.getElementById('cfgSupaKey').value.trim(),
+    repo: document.getElementById('cfgRepo').value.trim(),
+    ghToken: document.getElementById('cfgGhToken').value.trim()
+  };
+  if (payload.supaKey.startsWith('sb_secret_')) {
+    return showToast('Do not paste sb_secret_ in the browser! Use sb_publishable_ here.');
+  }
+  if (payload.cloudEnabled && (!payload.supaUrl || !payload.supaKey || !payload.repo || !payload.ghToken)) {
+    return showToast('Fill all 4 cloud fields before enabling Cloud Runner.');
+  }
+  const encrypted = await encryptPayload(payload, pin);
+  localStorage.setItem(STORAGE.VAULT, JSON.stringify(encrypted));
+  state.creds = payload;
+  state.cloudEnabled = payload.cloudEnabled;
+  state.autoLockEnabled = payload.autoLockEnabled;
+  document.getElementById('cfgPin').value = '';
+  resetIdleLockTimer();
+  updateConnectionChrome();
+  closeVaultDrawer();
+  showToast(state.cloudEnabled ? 'Vault encrypted & Cloud Runner active.' : 'Vault encrypted (Local Mode).');
+  if (state.cloudEnabled) syncFromCloud();
+}
+
+async function unlockEncryptedVault() {
+  const raw = localStorage.getItem(STORAGE.VAULT);
+  const pin = document.getElementById('unlockPinInput').value.trim();
+  if (!raw || !pin) return showToast('Enter your Vault PIN.');
+  try {
+    const data = await decryptPayload(JSON.parse(raw), pin);
+    state.creds = data;
+    state.cloudEnabled = Boolean(data.cloudEnabled);
+    state.autoLockEnabled = data.autoLockEnabled !== false;
+    document.getElementById('unlockPinInput').value = '';
+    populateVaultForm(data);
+    resetIdleLockTimer();
+    updateConnectionChrome();
+    closeVaultDrawer();
+    showToast('Vault decrypted.');
+    if (state.cloudEnabled) syncFromCloud();
+  } catch {
+    showToast('Decryption failed — incorrect PIN.');
+  }
+}
+
+function lockVaultNow(isAuto = false) {
+  clearTimeout(state.idleTimer);
+  state.creds = null;
+  state.cloudEnabled = false;
+  updateConnectionChrome();
+  refreshVaultDrawerView();
+  showToast(isAuto ? 'Vault auto-locked after 15m inactivity.' : 'Vault locked in memory.');
+}
+
+function wipeVaultAction() {
+  clearTimeout(state.idleTimer);
+  localStorage.removeItem(STORAGE.VAULT);
+  state.creds = null;
+  state.cloudEnabled = false;
+  populateVaultForm({ cloudEnabled: false, autoLockEnabled: true, supaUrl: '', supaKey: '', repo: detectGitHubPagesRepo(), ghToken: '' });
+  updateConnectionChrome();
+  refreshVaultDrawerView();
+  showToast('Encrypted vault wiped from this device.');
+}
+
+function exportEncryptedVaultBackup() {
+  const raw = localStorage.getItem(STORAGE.VAULT);
+  if (!raw) return showToast('Save an encrypted vault first before exporting.');
+  const blob = new Blob([raw], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'html-video-studio-vault-encrypted.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Exported AES-GCM ciphertext backup (PIN still required).');
+}
+
+function importEncryptedVaultBackup(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      if (!parsed.salt || !parsed.iv || !parsed.data) throw new Error('Invalid vault format');
+      localStorage.setItem(STORAGE.VAULT, JSON.stringify(parsed));
+      state.creds = null;
+      state.cloudEnabled = false;
+      updateConnectionChrome();
+      refreshVaultDrawerView();
+      showToast('Encrypted vault imported. Enter your PIN to unlock.');
+    } catch {
+      showToast('Invalid encrypted vault JSON file.');
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+async function testCloudConnections() {
+  const box = document.getElementById('connDiagBox');
+  box.classList.add('open');
+  box.textContent = 'Running live diagnostics...';
+
+  const supaUrl = document.getElementById('cfgSupaUrl').value.trim().replace(/\/$/, '');
+  const supaKey = document.getElementById('cfgSupaKey').value.trim();
+  const repo = document.getElementById('cfgRepo').value.trim();
+  const ghToken = document.getElementById('cfgGhToken').value.trim();
+
+  const lines = [];
+
+  // 1. Test Supabase REST
+  if (!supaUrl || !supaKey) {
+    lines.push('Supabase : MISSING URL or Publishable Key');
+  } else if (supaKey.startsWith('sb_secret_')) {
+    lines.push('Supabase : BLOCKED — sb_secret_ keys cannot be used in browsers. Paste sb_publishable_ here.');
+  } else {
+    try {
+      const r = await fetch(`${supaUrl}/rest/v1/presets?select=id&limit=1`, {
+        headers: supaAuthHeaders(supaKey)
+      });
+      lines.push(r.ok ? 'Supabase : OK (tables reachable)' : `Supabase : ERROR HTTP ${r.status}`);
+    } catch (e) {
+      lines.push(`Supabase : NETWORK ERROR (${e.message})`);
+    }
+  }
+
+  // 2. Test GitHub Actions Workflow
+  if (!repo || !ghToken) {
+    lines.push('GitHub   : MISSING Repo or Token');
+  } else {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/render.yml`, {
+        headers: { Authorization: `Bearer ${ghToken}`, Accept: 'application/vnd.github+json' }
+      });
+      if (r.ok) {
+        const wf = await r.json();
+        lines.push(`GitHub   : OK (${wf.name || 'render.yml'} • ${wf.state})`);
+      } else {
+        lines.push(`GitHub   : ERROR HTTP ${r.status} (check repo/token/render.yml)`);
+      }
+    } catch (e) {
+      lines.push(`GitHub   : NETWORK ERROR (${e.message})`);
+    }
+  }
+
+  box.textContent = lines.join('\n');
+}
+
+function populateVaultForm(d) {
+  document.getElementById('cfgSupaUrl').value = d.supaUrl || '';
+  document.getElementById('cfgSupaKey').value = d.supaKey || '';
+  document.getElementById('cfgRepo').value = d.repo || detectGitHubPagesRepo() || '';
+  document.getElementById('cfgGhToken').value = d.ghToken || '';
+  document.getElementById('cloudModeToggle').setAttribute('aria-checked', d.cloudEnabled ? 'true' : 'false');
+  document.getElementById('autoLockToggle').setAttribute('aria-checked', d.autoLockEnabled !== false ? 'true' : 'false');
+}
+
+function refreshVaultDrawerView() {
+  const hasStored = Boolean(localStorage.getItem(STORAGE.VAULT));
+  const locked = hasStored && !state.creds;
+  document.getElementById('vaultUnlockPanel').style.display = locked ? 'flex' : 'none';
+  document.getElementById('vaultConfigPanel').style.display = locked ? 'none' : 'flex';
+  const detected = detectGitHubPagesRepo();
+  document.getElementById('repoDetectHint').textContent = detected ? 'Auto-detected' : '';
+  if (!locked && !document.getElementById('cfgRepo').value && detected) {
+    document.getElementById('cfgRepo').value = detected;
+  }
+}
+
+function updateConnectionChrome() {
+  const hasStored = Boolean(localStorage.getItem(STORAGE.VAULT));
+  const chip = document.getElementById('vaultChipText');
+  const sideVault = document.getElementById('sideVaultState');
+  const sideRunner = document.getElementById('sideRunnerState');
+  const vDot = document.getElementById('sideVaultDot');
+  const rDot = document.getElementById('sideRunnerDot');
+  const renderLbl = document.getElementById('renderBtnLabel');
+  const submeta = document.getElementById('pageSubmeta');
+
+  if (state.cloudEnabled && state.creds) {
+    chip.textContent = 'Vault: Cloud';
+    sideVault.textContent = 'Unlocked';
+    sideRunner.textContent = 'GitHub Actions';
+    vDot.className = 'dot ok';
+    rDot.className = 'dot ok';
+    renderLbl.textContent = 'Render in Cloud (60 FPS)';
+    submeta.textContent = `Connected • ${state.creds.repo} • AES-GCM Active`;
+  } else if (hasStored && !state.creds) {
+    chip.textContent = 'Vault: Locked';
+    sideVault.textContent = 'Encrypted';
+    sideRunner.textContent = 'Dry-Run';
+    vDot.className = 'dot warn';
+    rDot.className = 'dot';
+    renderLbl.textContent = 'Run Sandbox Render';
+    submeta.textContent = 'Vault Locked • Unlock to dispatch GitHub Actions';
+  } else {
+    chip.textContent = 'Vault: Local';
+    sideVault.textContent = 'Local Mode';
+    sideRunner.textContent = 'Dry-Run';
+    vDot.className = 'dot';
+    rDot.className = 'dot';
+    renderLbl.textContent = 'Run Sandbox Render';
+    submeta.textContent = 'AES-GCM Vault • Sandbox Dry-Run Ready';
+  }
+}
+
+/* ============================================================================
+   3. SUPABASE & GITHUB CLOUD CLIENT
+   ============================================================================ */
+function supaAuthHeaders(key, extra = {}) {
+  const h = { apikey: key, ...extra };
+  // New sb_publishable_ / sb_secret_ keys are not JWTs and reject Authorization: Bearer
+  if (key && !key.startsWith('sb_')) {
+    h.Authorization = `Bearer ${key}`;
+  }
+  return h;
+}
+
+async function supaFetch(path, opts = {}) {
+  const c = state.creds;
+  if (!c || !c.supaUrl || !c.supaKey) throw new Error('Supabase credentials not unlocked.');
+  const res = await fetch(`${c.supaUrl}/rest/v1/${path}`, {
+    ...opts,
+    headers: supaAuthHeaders(c.supaKey, {
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+      ...(opts.headers || {})
+    })
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.status === 204 ? null : res.json();
+}
+
+async function syncFromCloud() {
+  if (!state.cloudEnabled || !state.creds) {
+    updateTelemetry();
+    renderJobsList(false);
+    return showToast('Local Mode active — unlock Cloud Vault to sync.');
+  }
+  try {
+    const [presets, templates, jobs] = await Promise.all([
+      supaFetch('presets?select=*'),
+      supaFetch('templates?order=updated_at.desc'),
+      supaFetch('render_jobs?order=created_at.desc&limit=30')
+    ]);
+    if (presets && presets.length) state.presets = presets;
+    if (templates && templates.length) state.templates = templates;
+    state.jobs = jobs || [];
+    renderPresetButtons();
+    renderPresetsManager();
+    renderTemplatesView(false);
+    renderJobsList(true);
+    updateTelemetry();
+
+    clearTimeout(state.pollTimer);
+    if (state.jobs.some(j => j.status === 'queued' || j.status === 'rendering')) {
+      state.pollTimer = setTimeout(syncFromCloud, 5000);
+    }
+  } catch (err) {
+    showToast(`Sync failed: ${err.message}`);
+  }
+}
+
+async function uploadAudioToSupabase(file, prefix) {
+  const c = state.creds;
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const path = `audio/${prefix}_${Date.now()}_${safeName}`;
+  const res = await fetch(`${c.supaUrl}/storage/v1/object/renders/${path}`, {
+    method: 'POST',
+    headers: supaAuthHeaders(c.supaKey, {
+      'Content-Type': file.type || 'audio/mpeg'
+    }),
+    body: file
+  });
+  if (!res.ok) throw new Error(`${prefix} audio upload failed (HTTP ${res.status}).`);
+  return `${c.supaUrl}/storage/v1/object/public/renders/${path}`;
+}
+
+/* ============================================================================
+   4. DUAL-TRACK AUDIO PLACEMENT, TIMELINE & LIVE SYNCED PREVIEW
+   ============================================================================ */
+function onAudioFileChange(slot, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const prevUrl = state.audioMeta[slot].url;
+  if (prevUrl) URL.revokeObjectURL(prevUrl);
+
+  const url = URL.createObjectURL(file);
+  state.audioMeta[slot] = { file, url, duration: 0 };
+
+  document.getElementById(slot === 'primary' ? 'audioPrimaryName' : 'audioBgmName').textContent = file.name;
+
+  const probe = new Audio();
+  probe.preload = 'metadata';
+  probe.src = url;
+  probe.onloadedmetadata = () => {
+    const dur = Number.isFinite(probe.duration) ? probe.duration : 0;
+    state.audioMeta[slot].duration = dur;
+    document.getElementById(slot === 'primary' ? 'audioPrimaryDur' : 'audioBgmDur').textContent =
+      dur > 0 ? `${dur.toFixed(1)}s` : `${(file.size / 1048576).toFixed(1)}MB`;
+    updateAudioTimeline();
+  };
+  updateAudioTimeline();
+}
+
+function clearAudioTrack(slot) {
+  const prevUrl = state.audioMeta[slot].url;
+  if (prevUrl) URL.revokeObjectURL(prevUrl);
+  state.audioMeta[slot] = { file: null, url: null, duration: 0 };
+  if (slot === 'primary') {
+    document.getElementById('audioPrimaryInput').value = '';
+    document.getElementById('audioPrimaryName').textContent = 'Attach MP3 / WAV / M4A';
+    document.getElementById('audioPrimaryDur').textContent = 'Browse';
+  } else {
+    document.getElementById('audioBgmInput').value = '';
+    document.getElementById('audioBgmName').textContent = 'Optional BGM track';
+    document.getElementById('audioBgmDur').textContent = 'Browse';
+  }
+  updateAudioTimeline();
+}
+
+function getAudioConfigObject(primaryUrl = null, bgmUrl = null) {
+  return {
+    primary_url: primaryUrl,
+    delay_sec: Math.max(0, Number(document.getElementById('audDelay').value) || 0),
+    trim_start_sec: Math.max(0, Number(document.getElementById('audTrim').value) || 0),
+    volume: Math.max(0, (Number(document.getElementById('audVol').value) || 100) / 100),
+    fade_in_sec: Math.max(0, Number(document.getElementById('audFadeIn').value) || 0),
+    fade_out_sec: Math.max(0, Number(document.getElementById('audFadeOut').value) || 0),
+    mode: document.getElementById('audMode').value || 'fit',
+    normalize: document.getElementById('audNormToggle').getAttribute('aria-checked') === 'true',
+    bgm_url: bgmUrl,
+    bgm_volume: Math.max(0, (Number(document.getElementById('bgmVol').value) || 25) / 100),
+    bgm_trim_start_sec: Math.max(0, Number(document.getElementById('bgmTrim').value) || 0),
+    bgm_fade_in_sec: 0.4,
+    bgm_fade_out_sec: 0.8
+  };
+}
+
+function updateAudioTimeline() {
+  const mode = document.getElementById('audMode').value;
+  const delay = Math.max(0, Number(document.getElementById('audDelay').value) || 0);
+  const trim = Math.max(0, Number(document.getElementById('audTrim').value) || 0);
+  let videoDur = Math.max(0.5, Number(document.getElementById('outDur').value) || 5);
+
+  const pMeta = state.audioMeta.primary;
+  const bMeta = state.audioMeta.bgm;
+
+  if (mode === 'match_audio' && pMeta.duration > 0) {
+    videoDur = Math.min(180, Math.max(0.5, pMeta.duration - trim) + delay);
+  }
+
+  document.getElementById('tlMidLbl').textContent = `${(videoDur / 2).toFixed(1)}s`;
+  document.getElementById('tlEndLbl').textContent = `${videoDur.toFixed(1)}s`;
+
+  const pClip = document.getElementById('tlPrimaryClip');
+  const pLbl = document.getElementById('tlPrimaryLbl');
+  if (pMeta.file) {
+    const startPct = Math.min(100, (delay / videoDur) * 100);
+    const usableDur = mode === 'loop'
+      ? Math.max(0, videoDur - delay)
+      : (pMeta.duration > 0 ? Math.max(0.1, pMeta.duration - trim) : videoDur);
+    const widthPct = Math.min(100 - startPct, (usableDur / videoDur) * 100);
+    pClip.style.left = `${startPct.toFixed(1)}%`;
+    pClip.style.width = `${Math.max(2, widthPct).toFixed(1)}%`;
+    pLbl.textContent = `Primary @ +${delay.toFixed(1)}s (${mode === 'loop' ? 'Loop' : usableDur.toFixed(1) + 's'})`;
+  } else {
+    pClip.style.left = '0%';
+    pClip.style.width = '0%';
+    pLbl.textContent = 'Primary: None';
+  }
+
+  const bClip = document.getElementById('tlBgmClip');
+  const bLbl = document.getElementById('tlBgmLbl');
+  if (bMeta.file) {
+    bClip.style.left = '0%';
+    bClip.style.width = '100%';
+    bLbl.textContent = `BGM: ${bMeta.file.name.slice(0, 18)} (Loop)`;
+  } else {
+    bClip.style.width = '0%';
+    bLbl.textContent = 'BGM: None';
+  }
+}
+
+function stopPreviewAudio() {
+  state.previewAudioHandles.forEach(h => {
+    clearTimeout(h.startTimer);
+    clearTimeout(h.stopTimer);
+    if (h.audio) {
+      h.audio.pause();
+      h.audio.currentTime = 0;
+    }
+  });
+  state.previewAudioHandles = [];
+}
+
+function playSyncedPreviewAudio() {
+  stopPreviewAudio();
+  const cfg = getAudioConfigObject();
+  const videoDur = Math.max(0.5, Number(document.getElementById('outDur').value) || 5);
+
+  if (state.audioMeta.primary.url) {
+    const a = new Audio(state.audioMeta.primary.url);
+    a.volume = Math.min(1, cfg.volume);
+    a.loop = cfg.mode === 'loop';
+    const startTimer = setTimeout(() => {
+      try { a.currentTime = cfg.trim_start_sec; } catch {}
+      a.play().catch(() => {});
+    }, Math.round(cfg.delay_sec * 1000));
+    const stopTimer = setTimeout(() => { a.pause(); }, Math.round(videoDur * 1000));
+    state.previewAudioHandles.push({ audio: a, startTimer, stopTimer });
+  }
+
+  if (state.audioMeta.bgm.url) {
+    const b = new Audio(state.audioMeta.bgm.url);
+    b.volume = Math.min(1, cfg.bgm_volume);
+    b.loop = true;
+    const startTimer = setTimeout(() => {
+      try { b.currentTime = cfg.bgm_trim_start_sec; } catch {}
+      b.play().catch(() => {});
+    }, 0);
+    const stopTimer = setTimeout(() => { b.pause(); }, Math.round(videoDur * 1000));
+    state.previewAudioHandles.push({ audio: b, startTimer, stopTimer });
+  }
+}
+
+function togglePreview() {
+  const shell = document.getElementById('previewShell');
+  const open = shell.classList.toggle('open');
+  if (open) {
+    updatePreviewDoc();
+  } else {
+    stopPreviewAudio();
+  }
+}
+
+function replayPreviewWithAudio() {
+  const shell = document.getElementById('previewShell');
+  if (!shell.classList.contains('open')) shell.classList.add('open');
+  updatePreviewDoc();
+  playSyncedPreviewAudio();
+}
+
+function updatePreviewDoc() {
+  const w = Math.max(100, Number(document.getElementById('outW').value) || 1080);
+  const h = Math.max(100, Number(document.getElementById('outH').value) || 1920);
+  const wrap = document.getElementById('previewStageWrap');
+  const frame = document.getElementById('previewFrame');
+  const maxW = Math.max(160, wrap.clientWidth - 16);
+  const maxH = Math.max(160, wrap.clientHeight - 16);
+  const scale = Math.min(maxW / w, maxH / h);
+
+  frame.style.width = `${w}px`;
+  frame.style.height = `${h}px`;
+  frame.style.transform = `scale(${scale.toFixed(4)})`;
+
+  const hasAudio = Boolean(state.audioMeta.primary.file || state.audioMeta.bgm.file);
+  document.getElementById('previewSpecLbl').textContent =
+    `${w}×${h} @ ${document.getElementById('outFps').value}fps • ${hasAudio ? 'Audio Attached' : 'Visual Only'}`;
+
+  let vars = {};
+  try { vars = JSON.parse(document.getElementById('codeVars').value || '{}'); } catch {}
+  const rep = s => s.replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (_, k) => vars[k] ?? '');
+  const html = rep(document.getElementById('codeHtml').value);
+  const css = rep(document.getElementById('codeCss').value);
+  const js = rep(document.getElementById('codeJs').value);
+  frame.srcdoc = `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;overflow:hidden;}${css}</style></head><body>${html}<script>${js}<\/script></body></html>`;
+}
+
+function onDimensionOrDurChange() {
+  updateAudioTimeline();
+  if (document.getElementById('previewShell').classList.contains('open')) {
+    updatePreviewDoc();
+  }
+}
+
+/* ============================================================================
+   5. SMART {{VARIABLES}} INSPECTOR + IMPORT/EXPORT
+   ============================================================================ */
+function extractTokensFromCode() {
+  const combined = [
+    document.getElementById('codeHtml').value,
+    document.getElementById('codeCss').value,
+    document.getElementById('codeJs').value
+  ].join('\n');
+  const found = new Set();
+  const re = /\{\{\s*([\w.-]+)\s*\}\}/g;
+  let m;
+  while ((m = re.exec(combined)) !== null) found.add(m[1]);
+  return Array.from(found);
+}
+
+function renderVariablesInspector() {
+  const box = document.getElementById('varsInspector');
+  let vars = {};
+  try { vars = JSON.parse(document.getElementById('codeVars').value || '{}'); } catch {}
+  const keys = Array.from(new Set([...extractTokensFromCode(), ...Object.keys(vars)]));
+
+  if (!keys.length) {
+    box.innerHTML = '<div style="font-size:12px;color:var(--ink-muted);padding:8px;">No {{variable}} tokens found in HTML, CSS, or JS yet.</div>';
+    return;
+  }
+
+  box.innerHTML = keys.map(k => {
+    const val = vars[k] ?? '';
+    const isHex = /^#[0-9a-fA-F]{6}$/.test(String(val).trim());
+    return `<div class="var-row">
+      <div class="var-key" title="${esc(k)}">{{${esc(k)}}}</div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        ${isHex ? `<input type="color" value="${esc(val)}" style="width:28px;height:28px;border:1px solid var(--border);border-radius:5px;background:none;cursor:pointer;" oninput="onVarFieldEdit('${esc(k)}', this.value, true)" />` : ''}
+        <input class="input" style="height:28px;font-size:12px;" value="${esc(val)}" oninput="onVarFieldEdit('${esc(k)}', this.value, false)" />
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function onVarFieldEdit(key, value, fromColor) {
+  let vars = {};
+  try { vars = JSON.parse(document.getElementById('codeVars').value || '{}'); } catch {}
+  vars[key] = value;
+  document.getElementById('codeVars').value = JSON.stringify(vars, null, 2);
+  if (fromColor) renderVariablesInspector();
+  if (document.getElementById('previewShell').classList.contains('open')) updatePreviewDoc();
+}
+
+function toggleVarsRawMode() {
+  state.varsRawMode = !state.varsRawMode;
+  document.getElementById('varsModeBtn').textContent = state.varsRawMode ? 'Visual Fields' : 'Raw JSON';
+  applyCodeTabVisibility();
+}
+
+function importTemplateFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = String(reader.result || '');
+    if (file.name.toLowerCase().endsWith('.json')) {
+      try {
+        const obj = JSON.parse(text);
+        document.getElementById('tplName').value = obj.name || file.name.replace(/\.json$/i, '');
+        document.getElementById('codeHtml').value = obj.html_content ?? obj.html ?? '';
+        document.getElementById('codeCss').value = obj.css_content ?? obj.css ?? '';
+        document.getElementById('codeJs').value = obj.js_content ?? obj.js ?? '';
+        document.getElementById('codeVars').value = JSON.stringify(obj.variables_json ?? obj.variables ?? {}, null, 2);
+        renderVariablesInspector();
+        showToast(`Imported template "${document.getElementById('tplName').value}".`);
+      } catch {
+        showToast('Invalid template JSON file.');
+      }
+    } else {
+      document.getElementById('tplName').value = file.name.replace(/\.(html|htm)$/i, '');
+      document.getElementById('codeHtml').value = text;
+      document.getElementById('codeCss').value = '';
+      document.getElementById('codeJs').value = '';
+      renderVariablesInspector();
+      showToast(`Loaded HTML file "${file.name}".`);
+    }
+    if (document.getElementById('previewShell').classList.contains('open')) updatePreviewDoc();
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function exportCurrentTemplate() {
+  let vars = {};
+  try { vars = JSON.parse(document.getElementById('codeVars').value || '{}'); } catch {}
+  const obj = {
+    name: document.getElementById('tplName').value.trim() || 'Untitled Template',
+    html_content: document.getElementById('codeHtml').value,
+    css_content: document.getElementById('codeCss').value,
+    js_content: document.getElementById('codeJs').value,
+    variables_json: vars
+  };
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${obj.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Template JSON exported.');
+}
+
+/* ============================================================================
+   6. RENDER DISPATCH (CLOUD OR HONEST SANDBOX DRY-RUN)
+   ============================================================================ */
+async function triggerRender() {
+  let vars = {};
+  try { vars = JSON.parse(document.getElementById('codeVars').value || '{}'); }
+  catch { return showToast('Invalid JSON in Variables tab.'); }
+
+  const audioCfg = getAudioConfigObject();
+  const cfg = {
+    name: document.getElementById('tplName').value.trim() || 'Untitled Animation',
+    html: document.getElementById('codeHtml').value,
+    css: document.getElementById('codeCss').value,
+    js: document.getElementById('codeJs').value,
+    variables: vars,
+    width: Number(document.getElementById('outW').value) || 1080,
+    height: Number(document.getElementById('outH').value) || 1920,
+    fps: Number(document.getElementById('outFps').value) || 60,
+    duration: Number(document.getElementById('outDur').value) || 5,
+    crf: Number(document.getElementById('outCrf').value) || 18,
+    warmup_ms: Number(document.getElementById('outWarmup').value) || 0,
+    scale: document.getElementById('scaleToggle').getAttribute('aria-checked') === 'true' ? 2 : 1,
+    audio_config: audioCfg
+  };
+
+  const btn = document.getElementById('studioRenderBtn');
+  btn.disabled = true;
+
+  try {
+    if (state.cloudEnabled && state.creds) {
+      if (state.audioMeta.primary.file) {
+        showToast('Uploading primary audio track...');
+        cfg.audio_config.primary_url = await uploadAudioToSupabase(state.audioMeta.primary.file, 'primary');
+      }
+      if (state.audioMeta.bgm.file) {
+        showToast('Uploading BGM track...');
+        cfg.audio_config.bgm_url = await uploadAudioToSupabase(state.audioMeta.bgm.file, 'bgm');
+      }
+
+      const [job] = await supaFetch('render_jobs', {
+        method: 'POST',
+        body: JSON.stringify({
+          template_id: isUuid(state.activeTemplateId) ? state.activeTemplateId : null,
+          status: 'queued',
+          progress_pct: 0,
+          render_config: cfg
+        })
+      });
+
+      const ghRes = await fetch(`https://api.github.com/repos/${state.creds.repo}/actions/workflows/render.yml/dispatches`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${state.creds.ghToken}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ ref: 'main', inputs: { job_id: job.id } })
+      });
+      if (!ghRes.ok) throw new Error(`GitHub Actions dispatch HTTP ${ghRes.status}`);
+
+      state.jobs.unshift(job);
+      renderJobsList(true);
+      updateTelemetry();
+      showToast(`Cloud job #${job.id.slice(0, 6)} dispatched.`);
+      clearTimeout(state.pollTimer);
+      state.pollTimer = setTimeout(syncFromCloud, 4500);
+    } else {
+      const job = {
+        id: 'dry-' + Math.random().toString(16).slice(2, 8),
+        status: 'queued',
+        progress_pct: 0,
+        render_config: cfg,
+        output_url: null,
+        thumbnail_url: null,
+        file_size_mb: null,
+        error_log: 'Sandbox dry-run — unlock Cloud Runner in Vault for real 60 FPS MP4 rendering.',
+        created_at: new Date().toISOString()
+      };
+      state.jobs.unshift(job);
+      saveLocalState();
+      renderJobsList(true);
+      updateTelemetry();
+      showToast(`Dry-run #${job.id} queued (Local Mode).`);
+      simulateDryRun(job.id);
+    }
+  } catch (err) {
+    showToast(`Render error: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function isUuid(v) {
+  return typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+}
+
+function simulateDryRun(jobId) {
+  const steps = [
+    { status: 'rendering', pct: 28, delay: 450 },
+    { status: 'rendering', pct: 72, delay: 950 },
+    { status: 'done', pct: 100, delay: 1450 }
+  ];
+  steps.forEach(s => {
+    setTimeout(() => {
+      const j = state.jobs.find(x => x.id === jobId);
+      if (!j) return;
+      j.status = s.status;
+      j.progress_pct = s.pct;
+      if (s.status === 'done') {
+        const frames = Math.round(j.render_config.duration * j.render_config.fps);
+        j.file_size_mb = Number((frames * 0.011).toFixed(2));
+      }
+      saveLocalState();
+      renderJobsList(false);
+      updateTelemetry();
+    }, s.delay);
+  });
+}
+
+/* ============================================================================
+   7. TEMPLATES, PRESETS & JOB ACTIONS
+   ============================================================================ */
+async function saveCurrentTemplate() {
+  let vars = {};
+  try { vars = JSON.parse(document.getElementById('codeVars').value || '{}'); }
+  catch { return showToast('Fix JSON syntax in Variables before saving.'); }
+
+  const rec = {
+    name: document.getElementById('tplName').value.trim() || 'Untitled Template',
+    html_content: document.getElementById('codeHtml').value,
+    css_content: document.getElementById('codeCss').value,
+    js_content: document.getElementById('codeJs').value,
+    variables_json: vars,
+    updated_at: new Date().toISOString()
+  };
+
+  try {
+    if (state.cloudEnabled && state.creds) {
+      const [row] = await supaFetch('templates', { method: 'POST', body: JSON.stringify(rec) });
+      state.activeTemplateId = row.id;
+      state.templates.unshift(row);
+    } else {
+      const localRow = { id: 'tpl-' + Date.now().toString(36), ...rec };
+      state.activeTemplateId = localRow.id;
+      state.templates.unshift(localRow);
+      saveLocalState();
+    }
+    renderTemplatesView(true);
+    updateTelemetry();
+    showToast(`Template "${rec.name}" saved.`);
+  } catch (err) {
+    showToast(`Save failed: ${err.message}`);
+  }
+}
+
+function loadTemplateIntoStudio(id) {
+  const t = state.templates.find(x => x.id === id);
+  if (!t) return;
+  state.activeTemplateId = t.id;
+  document.getElementById('tplName').value = t.name;
+  document.getElementById('codeHtml').value = t.html_content || '';
+  document.getElementById('codeCss').value = t.css_content || '';
+  document.getElementById('codeJs').value = t.js_content || '';
+  document.getElementById('codeVars').value = JSON.stringify(t.variables_json || {}, null, 2);
+  renderVariablesInspector();
+  switchView('studio');
+  if (document.getElementById('previewShell').classList.contains('open')) updatePreviewDoc();
+  showToast(`Loaded "${t.name}".`);
+}
+
+function cloneJobToStudio(jobId) {
+  const j = state.jobs.find(x => x.id === jobId);
+  if (!j || !j.render_config) return;
+  const c = j.render_config;
+  document.getElementById('tplName').value = c.name || 'Cloned Render';
+  document.getElementById('codeHtml').value = c.html || '';
+  document.getElementById('codeCss').value = c.css || '';
+  document.getElementById('codeJs').value = c.js || '';
+  document.getElementById('codeVars').value = JSON.stringify(c.variables || {}, null, 2);
+  document.getElementById('outW').value = c.width || 1080;
+  document.getElementById('outH').value = c.height || 1920;
+  document.getElementById('outFps').value = c.fps || 60;
+  document.getElementById('outDur').value = c.duration || 5;
+  document.getElementById('outCrf').value = c.crf || 18;
+  document.getElementById('outWarmup').value = c.warmup_ms || 0;
+  document.getElementById('scaleToggle').setAttribute('aria-checked', c.scale === 2 ? 'true' : 'false');
+  if (c.audio_config) {
+    document.getElementById('audDelay').value = c.audio_config.delay_sec ?? 0;
+    document.getElementById('audTrim').value = c.audio_config.trim_start_sec ?? 0;
+    document.getElementById('audVol').value = Math.round((c.audio_config.volume ?? 1) * 100);
+    document.getElementById('audFadeIn').value = c.audio_config.fade_in_sec ?? 0.05;
+    document.getElementById('audFadeOut').value = c.audio_config.fade_out_sec ?? 0.25;
+    document.getElementById('audMode').value = c.audio_config.mode || 'fit';
+    document.getElementById('audNormToggle').setAttribute('aria-checked', c.audio_config.normalize ? 'true' : 'false');
+    document.getElementById('bgmVol').value = Math.round((c.audio_config.bgm_volume ?? 0.25) * 100);
+    document.getElementById('bgmTrim').value = c.audio_config.bgm_trim_start_sec ?? 0;
+  }
+  renderVariablesInspector();
+  updateAudioTimeline();
+  switchView('studio');
+  showToast(`Cloned job #${jobId.slice(0, 6)} into Studio.`);
+}
+
+function createBlankTemplate() {
+  state.activeTemplateId = null;
+  document.getElementById('tplName').value = 'Untitled Animation';
+  document.getElementById('codeHtml').value = '<div class="wrap"><h1>{{title}}</h1></div>';
+  document.getElementById('codeCss').value = 'body{margin:0;height:100vh;display:grid;place-items:center;background:#171512;color:#FAF8F4;font-family:sans-serif;}';
+  document.getElementById('codeJs').value = '';
+  document.getElementById('codeVars').value = '{"title": "New Scene"}';
+  renderVariablesInspector();
+  switchView('studio');
+}
+
+function removeTemplateWithUndo(id) {
+  const idx = state.templates.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  const [removed] = state.templates.splice(idx, 1);
+  saveLocalState();
+  renderTemplatesView(true);
+  updateTelemetry();
+
+  let undone = false;
+  showToast(`Deleted "${removed.name}".`, {
+    undo: () => {
+      undone = true;
+      state.templates.splice(idx, 0, removed);
+      saveLocalState();
+      renderTemplatesView(true);
+      updateTelemetry();
+    },
+    onExpire: async () => {
+      if (!undone && state.cloudEnabled && state.creds && isUuid(id)) {
+        try { await supaFetch(`templates?id=eq.${id}`, { method: 'DELETE' }); } catch {}
+      }
+    }
+  });
+}
+
+function freeJobStorageWithUndo(jobId) {
+  const job = state.jobs.find(j => j.id === jobId);
+  if (!job) return;
+  const snapshot = { output_url: job.output_url, thumbnail_url: job.thumbnail_url, file_size_mb: job.file_size_mb };
+  const idx = state.jobs.findIndex(j => j.id === jobId);
+  const isRemovingRow = !job.output_url;
+  let removedJob = null;
+
+  if (isRemovingRow) {
+    [removedJob] = state.jobs.splice(idx, 1);
+  } else {
+    job.output_url = null;
+    job.thumbnail_url = null;
+    job.file_size_mb = 0;
+  }
+  saveLocalState();
+  renderJobsList(true);
+  updateTelemetry();
+
+  let undone = false;
+  showToast(isRemovingRow ? `Removed job #${jobId.slice(0, 6)}.` : `Freed MP4 & thumbnail for #${jobId.slice(0, 6)}.`, {
+    undo: () => {
+      undone = true;
+      if (isRemovingRow) state.jobs.splice(idx, 0, removedJob);
+      else {
+        job.output_url = snapshot.output_url;
+        job.thumbnail_url = snapshot.thumbnail_url;
+        job.file_size_mb = snapshot.file_size_mb;
+      }
+      saveLocalState();
+      renderJobsList(true);
+      updateTelemetry();
+    },
+    onExpire: async () => {
+      if (undone || !state.cloudEnabled || !state.creds || !isUuid(jobId)) return;
+      try {
+        if (!isRemovingRow) {
+          const authHdr = supaAuthHeaders(state.creds.supaKey);
+          await Promise.allSettled([
+            fetch(`${state.creds.supaUrl}/storage/v1/object/renders/videos/${jobId}.mp4`, { method: 'DELETE', headers: authHdr }),
+            fetch(`${state.creds.supaUrl}/storage/v1/object/renders/thumbnails/${jobId}.jpg`, { method: 'DELETE', headers: authHdr })
+          ]);
+          await supaFetch(`render_jobs?id=eq.${jobId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ output_url: null, thumbnail_url: null, file_size_mb: 0 })
+          });
+        } else {
+          await supaFetch(`render_jobs?id=eq.${jobId}`, { method: 'DELETE' });
+        }
+      } catch {}
+    }
+  });
+}
+
+async function addCustomPreset() {
+  const label = document.getElementById('newPresetLabel').value.trim();
+  const width = Number(document.getElementById('newPresetW').value);
+  const height = Number(document.getElementById('newPresetH').value);
+  const fps = Number(document.getElementById('newPresetFps').value) || 60;
+  if (!label || !width || !height) return showToast('Enter label, width, and height.');
+
+  const preset = { id: 'p-' + Date.now().toString(36), label, width, height, fps, crf: 18 };
+  if (state.cloudEnabled && state.creds) {
+    try {
+      const [row] = await supaFetch('presets', { method: 'POST', body: JSON.stringify({ label, width, height, fps, crf: 18, codec: 'libx264' }) });
+      state.presets.push(row);
+    } catch (e) { return showToast(`Preset error: ${e.message}`); }
+  } else {
+    state.presets.push(preset);
+    saveLocalState();
+  }
+  document.getElementById('newPresetLabel').value = '';
+  renderPresetButtons();
+  renderPresetsManager();
+  updateTelemetry();
+  showToast(`Preset "${label}" added.`);
+}
+
+/* ============================================================================
+   8. UI RENDERING + FLIP LAYOUT REORDERING + INSTANT FLASH NUMBERS
+   ============================================================================ */
+function setInstantNum(elId, val) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const str = String(val);
+  if (el.textContent !== str) {
+    el.textContent = str;
+    el.classList.remove('flash-update');
+    void el.offsetWidth;
+    el.classList.add('flash-update');
+  }
+}
+
+function updateTelemetry() {
+  const total = state.jobs.length;
+  const done = state.jobs.filter(j => j.status === 'done').length;
+  const active = state.jobs.filter(j => j.status === 'rendering').length;
+  const queued = state.jobs.filter(j => j.status === 'queued').length;
+  const failed = state.jobs.filter(j => j.status === 'failed').length;
+
+  setInstantNum('kpiTotal', total);
+  setInstantNum('kpiActive', active);
+  setInstantNum('kpiDone', done);
+  setInstantNum('kpiQueued', queued);
+  setInstantNum('kpiFailed', failed);
+  setInstantNum('navJobCount', total);
+  setInstantNum('dockJobCount', total);
+  setInstantNum('navTplCount', state.templates.length);
+  setInstantNum('navPresetCount', state.presets.length);
+
+  const running = state.jobs.find(j => j.status === 'rendering' || j.status === 'queued');
+  if (running) {
+    document.getElementById('telemetryJobLabel').textContent = `Job #${running.id.slice(0, 6)} • ${running.render_config?.name || 'Render'}`;
+    document.getElementById('telemetryJobPct').textContent = `${running.progress_pct || 0}%`;
+    document.getElementById('telemetryBar').style.width = `${running.progress_pct || 0}%`;
+  } else {
+    document.getElementById('telemetryJobLabel').textContent = total ? 'All queued renders settled' : 'Idle — Ready for dispatch';
+    document.getElementById('telemetryJobPct').textContent = total && done === total ? '100%' : '0%';
+    document.getElementById('telemetryBar').style.width = total && done === total ? '100%' : '0%';
+  }
+
+  const totalMb = state.jobs.reduce((acc, j) => acc + (Number(j.file_size_mb) || 0), 0);
+  const gb = totalMb / 1024;
+  document.getElementById('sideStorageLabel').textContent = `${gb.toFixed(2)} / 1.00 GB`;
+  document.getElementById('sideStorageFill').style.width = `${Math.min(100, (gb / 1) * 100)}%`;
+}
+
+function captureFlipRects(container) {
+  const map = new Map();
+  container.querySelectorAll('[data-flip-id]').forEach(el => map.set(el.dataset.flipId, el.getBoundingClientRect()));
+  return map;
+}
+
+function playFlip(container, firstRects) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  container.querySelectorAll('[data-flip-id]').forEach(el => {
+    const first = firstRects.get(el.dataset.flipId);
+    if (!first) return;
+    const last = el.getBoundingClientRect();
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], {
+        duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)'
+      });
+    }
+  });
+}
+
+function getFilteredSortedJobs() {
+  const filter = document.getElementById('jobFilter').value;
+  const sort = document.getElementById('jobSort').value;
+  let list = state.jobs.filter(j => filter === 'all' || j.status === filter);
+  if (sort === 'size') list = [...list].sort((a, b) => (b.file_size_mb || 0) - (a.file_size_mb || 0));
+  else if (sort === 'duration') list = [...list].sort((a, b) => (b.render_config?.duration || 0) - (a.render_config?.duration || 0));
+  else list = [...list].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  return list;
+}
+
+function buildJobsHtml(list) {
+  if (!list.length) {
+    return `<div class="empty-state">
+      <div class="empty-title">No render jobs recorded</div>
+      <div style="font-size:12.5px;">Click <strong>Render MP4</strong> above to run a local sandbox dry-run or dispatch a 60 FPS cloud job.</div>
+    </div>`;
+  }
+
+  return list.map(j => {
+    const cfg = j.render_config || {};
+    const ac = cfg.audio_config || {};
+    const expanded = state.expandedJobs.has(j.id) ? 'expanded' : '';
+    const sizeTxt = j.file_size_mb ? `${Number(j.file_size_mb).toFixed(2)} MB` : '—';
+    const durTxt = `${Number(cfg.duration || 0).toFixed(1)}s`;
+    const fmtTxt = `${cfg.width || 1080}×${cfg.height || 1920} @ ${cfg.fps || 60}fps`;
+    const tagCls = `tag-${j.status || 'queued'}`;
+    const actionLabel = j.output_url ? 'Free Storage' : 'Remove';
+    const audioSummary = ac.primary_url || ac.bgm_url
+      ? `Audio: ${[ac.primary_url && `Primary (+${ac.delay_sec || 0}s, ${ac.mode || 'fit'})`, ac.bgm_url && 'BGM'].filter(Boolean).join(' + ')}${ac.normalize ? ' • -14 LUFS' : ''}`
+      : 'Audio: Silent';
+
+    return `<div class="job-row-wrap ${expanded}" data-flip-id="${esc(j.id)}" data-job-id="${esc(j.id)}">
+      <div class="swipe-bg">
+        <svg class="ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        Release to ${actionLabel}
+      </div>
+      <div class="job-row-inner">
+        <div class="job-summary" onclick="toggleJobAccordion('${esc(j.id)}')">
+          <div class="mono job-col-id">#${esc(j.id.slice(0, 6))}</div>
+          <div style="font-weight:600;">${esc(cfg.name || 'Untitled Render')}</div>
+          <div class="mono job-col-fmt" style="font-size:12px;">${fmtTxt}</div>
+          <div class="num col-right job-col-dur">${durTxt}</div>
+          <div class="num col-right job-col-size">${sizeTxt}</div>
+          <div><span class="tag ${tagCls}">${esc(j.status)} ${Number(j.progress_pct || 0)}%</span></div>
+          <div class="col-right job-col-actions" style="display:flex;gap:6px;" onclick="event.stopPropagation()">
+            <button class="btn btn-xs" onclick="cloneJobToStudio('${esc(j.id)}')" title="Load job config into Studio">Clone</button>
+            ${j.output_url ? `<a class="btn btn-xs btn-accent" style="text-decoration:none" href="${esc(j.output_url)}" download="render-${esc(j.id.slice(0,6))}.mp4">MP4</a>` : ''}
+            <button class="btn btn-xs btn-danger-ghost hold-btn" data-hold-action="freeJob" data-target-id="${esc(j.id)}">
+              <span class="hold-fill"></span>
+              <span class="hold-label">${actionLabel}</span>
+            </button>
+          </div>
+        </div>
+        <div class="accordion">
+          <div class="accordion-inner">
+            <div class="accordion-body">
+              <div>
+                <div class="mono" style="font-size:11px;color:var(--ink-muted);">${esc(new Date(j.created_at).toLocaleString())} • CRF ${cfg.crf || 18} • ${cfg.scale === 2 ? '2× HiDPI' : '1×'} • ${esc(audioSummary)}</div>
+                <pre class="log-box">${esc(j.error_log || (j.output_url ? 'Render complete. Stream-ready H.264 MP4 available for download.' : 'Awaiting runner completion...'))}</pre>
+              </div>
+              <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">
+                ${j.thumbnail_url ? `<img class="thumb-img" src="${esc(j.thumbnail_url)}" alt="Render poster frame" loading="lazy" />` : ''}
+                ${j.output_url ? `<video src="${esc(j.output_url)}" ${j.thumbnail_url ? `poster="${esc(j.thumbnail_url)}"` : ''} controls style="width:210px;border-radius:6px;border:1px solid var(--border);background:#000;"></video>` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderJobsList(animateFlip) {
+  const list = getFilteredSortedJobs();
+  ['jobsListContainer', 'fullJobsContainer'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const rects = animateFlip ? captureFlipRects(el) : null;
+    el.innerHTML = buildJobsHtml(id === 'jobsListContainer' ? list.slice(0, 12) : list);
+    bindHoldButtons(el);
+    bindSwipeRows(el);
+    if (animateFlip && rects) playFlip(el, rects);
+  });
+}
+
+function toggleJobAccordion(id) {
+  if (state.expandedJobs.has(id)) state.expandedJobs.delete(id);
+  else state.expandedJobs.add(id);
+  document.querySelectorAll(`.job-row-wrap[data-job-id="${CSS.escape(id)}"]`).forEach(row => {
+    row.classList.toggle('expanded', state.expandedJobs.has(id));
+  });
+}
+
+function renderPresetButtons() {
+  const grid = document.getElementById('studioPresetGrid');
+  grid.innerHTML = state.presets.slice(0, 6).map(p => `
+    <button class="preset-btn ${p.id === state.selectedPresetId ? 'selected' : ''}" onclick="selectPreset('${esc(p.id)}')">
+      <span class="preset-name">${esc(p.label)}</span>
+      <span class="preset-spec">${p.width}×${p.height}</span>
+    </button>
+  `).join('');
+}
+
+function selectPreset(id) {
+  const p = state.presets.find(x => x.id === id);
+  if (!p) return;
+  state.selectedPresetId = p.id;
+  document.getElementById('outW').value = p.width;
+  document.getElementById('outH').value = p.height;
+  document.getElementById('outFps').value = p.fps || 60;
+  document.getElementById('outCrf').value = p.crf || 18;
+  renderPresetButtons();
+  onDimensionOrDurChange();
+}
+
+function renderPresetsManager() {
+  const el = document.getElementById('presetsTableList');
+  el.innerHTML = state.presets.map(p => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--well);border:1px solid var(--border);border-radius:8px;">
+      <div>
+        <div style="font-weight:600;font-size:13px;">${esc(p.label)}</div>
+        <div class="mono" style="font-size:11.5px;color:var(--ink-muted);">${p.width}×${p.height} • ${p.fps}fps • CRF ${p.crf || 18}</div>
+      </div>
+      <button class="btn btn-sm" onclick="selectPreset('${esc(p.id)}');switchView('studio')">Use</button>
+    </div>
+  `).join('');
+}
+
+function renderTemplatesView(animateFlip) {
+  const grid = document.getElementById('templatesGrid');
+  const q = (document.getElementById('tplSearch')?.value || '').trim().toLowerCase();
+  const list = state.templates.filter(t => !q || t.name.toLowerCase().includes(q));
+  const rects = animateFlip ? captureFlipRects(grid) : null;
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;border:1px solid var(--border);border-radius:12px;">
+      <div class="empty-title">No matching templates</div>
+      <div style="font-size:12.5px;">Click <strong>Save</strong> in the Studio editor to store reusable HTML/CSS/JS scenes with {{variables}}.</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(t => `
+    <div class="template-card" data-flip-id="${esc(t.id)}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <strong style="font-size:14px;">${esc(t.name)}</strong>
+        <span class="mono" style="font-size:11px;color:var(--ink-muted);">${Object.keys(t.variables_json || {}).length} vars</span>
+      </div>
+      <div class="code-snippet">${esc((t.html_content || '').slice(0, 180))}</div>
+      <div style="display:flex;gap:8px;margin-top:auto;">
+        <button class="btn btn-sm btn-accent" style="flex:1" onclick="loadTemplateIntoStudio('${esc(t.id)}')">Load in Studio</button>
+        <button class="btn btn-sm btn-danger-ghost hold-btn" data-hold-action="delTemplate" data-target-id="${esc(t.id)}">
+          <span class="hold-fill"></span>
+          <span class="hold-label">Hold Delete</span>
+        </button>
+      </div>
+    </div>
+  `).join('');
+
+  bindHoldButtons(grid);
+  if (animateFlip && rects) playFlip(grid, rects);
+}
+
+/* ============================================================================
+   9. SLIDING ACTIVE THUMBS (SIDEBAR, CODE TABS, CONFIG TABS, MOBILE DOCK)
+   ============================================================================ */
+function moveHorizontalThumb(barId, thumbId, activeSelector) {
+  const bar = document.getElementById(barId);
+  const thumb = document.getElementById(thumbId);
+  if (!bar || !thumb) return;
+  const active = bar.querySelector(activeSelector);
+  if (!active || active.offsetWidth === 0) return;
+  thumb.style.width = `${active.offsetWidth}px`;
+  thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+}
+
+function moveVerticalThumb(navId, thumbId, activeSelector) {
+  const nav = document.getElementById(navId);
+  const thumb = document.getElementById(thumbId);
+  if (!nav || !thumb) return;
+  const active = nav.querySelector(activeSelector);
+  if (!active || active.offsetHeight === 0) return;
+  thumb.style.height = `${active.offsetHeight}px`;
+  thumb.style.transform = `translateY(${active.offsetTop}px)`;
+}
+
+function syncAllThumbs() {
+  moveVerticalThumb('sidebarNav', 'sidebarThumb', '.nav-item.active');
+  moveHorizontalThumb('codeTabs', 'codeTabThumb', '.seg-btn.active');
+  moveHorizontalThumb('cfgTabs', 'cfgTabThumb', '.seg-btn.active');
+  moveHorizontalThumb('mobileDock', 'dockThumb', '.dock-btn.active');
+}
+
+function switchView(view) {
+  state.view = view;
+  const titles = {
+    studio: 'Studio Workspace',
+    templates: 'Template Library',
+    jobs: 'Render Queue',
+    presets: 'Output Presets'
+  };
+  document.getElementById('pageHeading').textContent = titles[view] || 'Studio';
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${view}`));
+  document.querySelectorAll('.nav-item, .dock-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  requestAnimationFrame(syncAllThumbs);
+}
+
+function applyCodeTabVisibility() {
+  const tab = state.codeTab;
+  document.getElementById('codeHtml').style.display = tab === 'html' ? 'block' : 'none';
+  document.getElementById('codeCss').style.display = tab === 'css' ? 'block' : 'none';
+  document.getElementById('codeJs').style.display = tab === 'js' ? 'block' : 'none';
+  const isVars = tab === 'vars';
+  document.getElementById('varsModeBtn').style.display = isVars ? 'inline-flex' : 'none';
+  document.getElementById('varsInspector').classList.toggle('open', isVars && !state.varsRawMode);
+  document.getElementById('codeVars').style.display = isVars && state.varsRawMode ? 'block' : 'none';
+  if (isVars && !state.varsRawMode) renderVariablesInspector();
+}
+
+function switchCodeTab(tab) {
+  state.codeTab = tab;
+  document.querySelectorAll('#codeTabs .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  applyCodeTabVisibility();
+  moveHorizontalThumb('codeTabs', 'codeTabThumb', '.seg-btn.active');
+}
+
+function switchCfgTab(tab) {
+  state.cfgTab = tab;
+  document.querySelectorAll('#cfgTabs .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.cfgtab === tab));
+  document.getElementById('cfgPanelVideo').style.display = tab === 'video' ? 'flex' : 'none';
+  document.getElementById('cfgPanelAudio').style.display = tab === 'audio' ? 'flex' : 'none';
+  moveHorizontalThumb('cfgTabs', 'cfgTabThumb', '.seg-btn.active');
+  if (tab === 'audio') updateAudioTimeline();
+}
+
+/* ============================================================================
+   10. HOLD-TO-CONFIRM, SWIPE-TO-REVEAL, UNDO TOASTS & INTERRUPTIBLE DRAWERS
+   ============================================================================ */
+function bindHoldButtons(root = document) {
+  root.querySelectorAll('.hold-btn').forEach(btn => {
+    if (btn.dataset.holdBound) return;
+    btn.dataset.holdBound = '1';
+    let anim = null;
+    let done = false;
+    const fill = btn.querySelector('.hold-fill');
+
+    const start = (e) => {
+      if (e.button && e.button !== 0) return;
+      done = false;
+      anim = fill.animate([{ width: '0%' }, { width: '100%' }], { duration: 950, easing: 'linear', fill: 'forwards' });
+      anim.onfinish = () => {
+        done = true;
+        fill.style.width = '0%';
+        anim.cancel();
+        const act = btn.dataset.holdAction;
+        const target = btn.dataset.targetId;
+        if (act === 'wipeVault') wipeVaultAction();
+        else if (act === 'delTemplate') removeTemplateWithUndo(target);
+        else if (act === 'freeJob') freeJobStorageWithUndo(target);
+      };
+    };
+
+    const cancel = () => {
+      if (!done && anim) anim.cancel();
+      fill.style.width = '0%';
+    };
+
+    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerup', cancel);
+    btn.addEventListener('pointerleave', cancel);
+    btn.addEventListener('pointercancel', cancel);
+  });
+}
+
+function bindSwipeRows(root) {
+  root.querySelectorAll('.job-row-wrap').forEach(wrap => {
+    const inner = wrap.querySelector('.job-row-inner');
+    let startX = 0, dx = 0, swiping = false;
+
+    inner.addEventListener('touchstart', e => {
+      startX = e.touches[0].clientX;
+      dx = 0;
+      swiping = true;
+      inner.style.transition = 'none';
+    }, { passive: true });
+
+    inner.addEventListener('touchmove', e => {
+      if (!swiping) return;
+      dx = Math.min(0, e.touches[0].clientX - startX);
+      if (dx < -10) inner.style.transform = `translateX(${Math.max(dx, -140)}px)`;
+    }, { passive: true });
+
+    inner.addEventListener('touchend', () => {
+      if (!swiping) return;
+      swiping = false;
+      inner.style.transition = '';
+      if (dx < -95) freeJobStorageWithUndo(wrap.dataset.jobId);
+      else inner.style.transform = 'translateX(0)';
+    });
+  });
+}
+
+function showToast(message, opts = {}) {
+  const stack = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span>${esc(message)}</span>${opts.undo ? '<button class="toast-undo">UNDO</button>' : ''}<div class="toast-bar"></div>`;
+  stack.appendChild(el);
+
+  const duration = opts.undo ? 5000 : 3200;
+  const bar = el.querySelector('.toast-bar');
+  const barAnim = bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration, easing: 'linear', fill: 'forwards' });
+
+  let dismissed = false;
+  const close = (wasUndo) => {
+    if (dismissed) return;
+    dismissed = true;
+    barAnim.cancel();
+    el.remove();
+    if (wasUndo && opts.undo) opts.undo();
+    else if (!wasUndo && opts.onExpire) opts.onExpire();
+  };
+
+  if (opts.undo) el.querySelector('.toast-undo').addEventListener('click', () => close(true));
+  barAnim.onfinish = () => close(false);
+}
+
+let vaultAnim = null, bgAnim = null, cmdAnim = null;
+
+function animateBackdrop(show) {
+  const bg = document.getElementById('backdrop');
+  const cur = parseFloat(getComputedStyle(bg).opacity);
+  if (bgAnim) bgAnim.cancel();
+  bg.classList.toggle('open', show);
+  bgAnim = bg.animate([{ opacity: cur }, { opacity: show ? 1 : 0 }], {
+    duration: 160, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards'
+  });
+}
+
+function openVaultDrawer() {
+  closeCmdPalette(false);
+  refreshVaultDrawerView();
+  const drawer = document.getElementById('vaultDrawer');
+  const cur = getComputedStyle(drawer).transform;
+  if (vaultAnim) vaultAnim.cancel();
+  drawer.classList.add('open');
+  animateBackdrop(true);
+  vaultAnim = drawer.animate(
+    [{ transform: cur === 'none' ? 'translateX(100%)' : cur }, { transform: 'translateX(0%)' }],
+    { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' }
+  );
+}
+
+function closeVaultDrawer(hideBg = true) {
+  const drawer = document.getElementById('vaultDrawer');
+  if (!drawer.classList.contains('open')) return;
+  const cur = getComputedStyle(drawer).transform;
+  if (vaultAnim) vaultAnim.cancel();
+  drawer.classList.remove('open');
+  if (hideBg) animateBackdrop(false);
+  vaultAnim = drawer.animate(
+    [{ transform: cur === 'none' ? 'translateX(0%)' : cur }, { transform: 'translateX(100%)' }],
+    { duration: 150, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' }
+  );
+}
+
+function openCmdPalette() {
+  closeVaultDrawer(false);
+  const dlg = document.getElementById('cmdDialog');
+  if (cmdAnim) cmdAnim.cancel();
+  dlg.classList.add('open');
+  animateBackdrop(true);
+  cmdAnim = dlg.animate(
+    [{ opacity: 0, transform: 'translate(-50%, -12px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }],
+    { duration: 150, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' }
+  );
+  const inp = document.getElementById('cmdInput');
+  inp.value = '';
+  renderCmdItems();
+  inp.focus();
+}
+
+function closeCmdPalette(hideBg = true) {
+  const dlg = document.getElementById('cmdDialog');
+  if (!dlg.classList.contains('open')) return;
+  if (cmdAnim) cmdAnim.cancel();
+  dlg.classList.remove('open');
+  if (hideBg) animateBackdrop(false);
+  cmdAnim = dlg.animate(
+    [{ opacity: parseFloat(getComputedStyle(dlg).opacity), transform: 'translate(-50%, 0)' }, { opacity: 0, transform: 'translate(-50%, -10px)' }],
+    { duration: 130, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards' }
+  );
+}
+
+function closeAllOverlays() {
+  closeVaultDrawer(false);
+  closeCmdPalette(false);
+  animateBackdrop(false);
+}
+
+function renderCmdItems() {
+  const q = document.getElementById('cmdInput').value.trim().toLowerCase();
+  const actions = [
+    { label: 'Go to Studio Workspace', tag: 'View', run: () => switchView('studio') },
+    { label: 'Go to Templates Library', tag: 'View', run: () => switchView('templates') },
+    { label: 'Go to Render Queue', tag: 'View', run: () => switchView('jobs') },
+    { label: 'Open Audio Placement Controls', tag: 'Audio', run: () => { switchView('studio'); switchCfgTab('audio'); } },
+    { label: 'Open Encrypted Vault', tag: 'Security', run: () => openVaultDrawer() },
+    { label: 'Trigger Render Now', tag: 'Action', run: () => triggerRender() },
+    { label: 'Switch Light / Dark Theme', tag: 'Theme', run: () => toggleTheme() },
+    ...state.templates.map(t => ({ label: `Load template: ${t.name}`, tag: 'Template', run: () => loadTemplateIntoStudio(t.id) }))
+  ].filter(a => !q || a.label.toLowerCase().includes(q));
+
+  const list = document.getElementById('cmdList');
+  list.innerHTML = actions.map((a, i) => `
+    <button class="cmd-item" data-cmd-idx="${i}">
+      <span>${esc(a.label)}</span>
+      <span class="kbd">${esc(a.tag)}</span>
+    </button>
+  `).join('') || '<div class="empty-state" style="padding:18px;">No matching commands.</div>';
+
+  list.querySelectorAll('.cmd-item').forEach(btn => {
+    btn.onclick = () => { closeAllOverlays(); actions[Number(btn.dataset.cmdIdx)].run(); };
+  });
+}
+
+/* ============================================================================
+   11. VIEW TRANSITIONS THEME SWITCH & BOOT
+   ============================================================================ */
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem(STORAGE.THEME, theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === 'dark' ? '#141210' : '#FAF8F4';
+}
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (document.startViewTransition && !reduced) {
+    document.startViewTransition(() => applyTheme(next));
+  } else {
+    applyTheme(next);
+  }
+}
+
+(function boot() {
+  applyTheme(localStorage.getItem(STORAGE.THEME) || 'light');
+
+  // Load starter template 1 into studio on initial open
+  const first = state.templates[0];
+  if (first) {
+    state.activeTemplateId = first.id;
+    document.getElementById('tplName').value = first.name;
+    document.getElementById('codeHtml').value = first.html_content || '';
+    document.getElementById('codeCss').value = first.css_content || '';
+    document.getElementById('codeJs').value = first.js_content || '';
+    document.getElementById('codeVars').value = JSON.stringify(first.variables_json || {}, null, 2);
+  }
+
+  renderVariablesInspector();
+  renderPresetButtons();
+  renderPresetsManager();
+  renderTemplatesView(false);
+  renderJobsList(false);
+  updateTelemetry();
+  updateAudioTimeline();
+  updateConnectionChrome();
+  bindHoldButtons(document);
+
+  window.addEventListener('resize', () => {
+    syncAllThumbs();
+    if (document.getElementById('previewShell').classList.contains('open')) updatePreviewDoc();
+  });
+
+  ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, resetIdleLockTimer, { passive: true }));
+
+  window.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openCmdPalette();
+    } else if (e.key === 'Escape') {
+      closeAllOverlays();
+    }
+  });
+
+  ['codeHtml', 'codeCss', 'codeJs', 'codeVars'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      if (document.getElementById('previewShell').classList.contains('open')) updatePreviewDoc();
+    });
+  });
+
+  requestAnimationFrame(syncAllThumbs);
+})();
+</script>
+</body>
+</html>
