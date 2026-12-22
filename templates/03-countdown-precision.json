@@ -1,0 +1,12 @@
+{
+  "name": "Countdown Precision Card",
+  "html_content": "<div class=\"card\">\n  <div class=\"meta\">{{label}}</div>\n  <div class=\"counter\" id=\"num\">05</div>\n  <div class=\"track\"><div class=\"fill\" id=\"bar\"></div></div>\n  <div class=\"sub\">{{cta}}</div>\n</div>",
+  "css_content": "body {\n  margin: 0;\n  width: 100vw;\n  height: 100vh;\n  background: #171512;\n  color: #FAF8F4;\n  display: grid;\n  place-items: center;\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.card {\n  width: 78%;\n  max-width: 820px;\n  background: #23201B;\n  border: 2px solid #332E27;\n  border-radius: 26px;\n  padding: 64px;\n  text-align: center;\n}\n.meta {\n  font-family: monospace;\n  font-size: 24px;\n  letter-spacing: 0.18em;\n  color: {{accent}};\n  text-transform: uppercase;\n}\n.counter {\n  font-family: monospace;\n  font-variant-numeric: tabular-nums;\n  font-size: 210px;\n  font-weight: 700;\n  line-height: 1.05;\n  margin: 28px 0;\n}\n.track {\n  height: 12px;\n  background: #332E27;\n  border-radius: 6px;\n  overflow: hidden;\n  margin-bottom: 32px;\n}\n.fill { height: 100%; width: 0%; background: {{accent}}; }\n.sub { font-size: 32px; color: #A69E91; }",
+  "js_content": "const totalSec = Number('{{seconds}}') || 5;\nconst numEl = document.getElementById('num');\nconst barEl = document.getElementById('bar');\n\nfunction tick(now) {\n  const elapsed = now / 1000;\n  const remain = Math.max(0, Math.ceil(totalSec - elapsed));\n  numEl.textContent = String(remain).padStart(2, '0');\n  const pct = Math.min(100, (elapsed / totalSec) * 100);\n  barEl.style.width = pct.toFixed(2) + '%';\n  requestAnimationFrame(tick);\n}\nrequestAnimationFrame(tick);",
+  "variables_json": {
+    "label": "STARTING SHORTLY",
+    "seconds": "5",
+    "cta": "Stay tuned for the full breakdown",
+    "accent": "#C08B45"
+  }
+}

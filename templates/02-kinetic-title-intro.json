@@ -1,0 +1,14 @@
+{
+  "name": "Editorial Kinetic Title",
+  "html_content": "<div class=\"stage\">\n  <div class=\"eyebrow\">{{eyebrow}}</div>\n  <h1 class=\"headline\">{{headline}}</h1>\n  <div class=\"rule\"></div>\n  <p class=\"caption\">{{caption}}</p>\n</div>",
+  "css_content": "body {\n  margin: 0;\n  width: 100vw;\n  height: 100vh;\n  background: {{paper}};\n  color: {{ink}};\n  display: grid;\n  place-items: center;\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.stage { width: 82%; max-width: 920px; }\n.eyebrow {\n  font-family: monospace;\n  font-size: 26px;\n  letter-spacing: 0.22em;\n  text-transform: uppercase;\n  color: {{accent}};\n  opacity: 0;\n  animation: fadeUp 0.7s cubic-bezier(0.2, 0, 0, 1) 0.15s forwards;\n}\n.headline {\n  font-size: 92px;\n  line-height: 1.04;\n  letter-spacing: -0.03em;\n  margin: 22px 0 34px;\n  opacity: 0;\n  animation: fadeUp 0.9s cubic-bezier(0.2, 0, 0, 1) 0.4s forwards;\n}\n.rule {\n  height: 5px;\n  width: 100%;\n  background: {{accent}};\n  transform-origin: left;\n  transform: scaleX(0);\n  animation: drawRule 1.0s cubic-bezier(0.2, 0, 0, 1) 0.85s forwards;\n}\n.caption {\n  font-family: monospace;\n  font-size: 28px;\n  color: #5C564C;\n  margin-top: 28px;\n  opacity: 0;\n  animation: fadeUp 0.8s cubic-bezier(0.2, 0, 0, 1) 1.2s forwards;\n}\n@keyframes fadeUp {\n  from { opacity: 0; transform: translateY(34px); }\n  to { opacity: 1; transform: translateY(0); }\n}\n@keyframes drawRule {\n  from { transform: scaleX(0); }\n  to { transform: scaleX(1); }\n}",
+  "js_content": "",
+  "variables_json": {
+    "eyebrow": "WEEKLY BRIEFING \u2022 ISSUE 14",
+    "headline": "Discipline Beats Prediction.",
+    "caption": "Three clean setups to watch before Monday open.",
+    "paper": "#FAF8F4",
+    "ink": "#171512",
+    "accent": "#9A6B2F"
+  }
+}
