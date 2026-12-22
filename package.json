@@ -1,0 +1,13 @@
+{
+  "name": "html-video-studio",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-cost deterministic 60 FPS HTML-to-MP4 cloud render farm with dual-track audio sync.",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
