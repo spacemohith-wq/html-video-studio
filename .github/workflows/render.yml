@@ -29,7 +29,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
 
       - name: Cache Playwright Chromium binaries
         id: playwright-cache
@@ -57,6 +56,12 @@ jobs:
       - name: Execute Deterministic 60 FPS Render
         env:
           JOB_ID: ${{ inputs.job_id }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        run: node render.mjs
+          RAW_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          RAW_SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          CLEAN_URL="${RAW_SUPABASE_URL%/}"
+          CLEAN_URL="${CLEAN_URL%/rest/v1}"
+          CLEAN_KEY="${RAW_SUPABASE_KEY/#Sb_/sb_}"
+          echo "::add-mask::${CLEAN_URL}"
+          echo "::add-mask::${CLEAN_KEY}"
+          SUPABASE_URL="$CLEAN_URL" SUPABASE_SERVICE_KEY="$CLEAN_KEY" node render.mjs
